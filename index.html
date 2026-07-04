@@ -1,0 +1,2213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EssayGrader — AI Essay Assessment</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'aupp-blue': '#003F88',
+            'aupp-red': '#A50000',
+            'aupp-danger': '#F24E1E',
+            'aupp-warning': '#FFAC0C',
+            'aupp-success': '#4A8139',
+            'aupp-text': '#71717A',
+            'aupp-border': '#D1D5DA',
+            'aupp-inactive': '#E4E4E7',
+            'aupp-bg': '#FAFAFA',
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- ============================================================
+       COMPONENT REFERENCE — copy these class strings as needed
+       ============================================================
+
+  Primary button:
+    class="inline-flex items-center gap-2 rounded-lg bg-aupp-blue px-4 py-2 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors"
+
+  Secondary / ghost button:
+    class="inline-flex items-center gap-2 rounded-lg border border-aupp-border bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-aupp-bg transition-colors"
+
+  Danger button:
+    class="inline-flex items-center gap-2 rounded-lg bg-aupp-red px-4 py-2 text-sm font-semibold text-white hover:bg-aupp-red/90 transition-colors"
+
+  Session status badges (pill) — exactly these three, no locking/finalize states:
+    Grading:           class="inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning"
+    Ready:             class="inline-flex items-center rounded-full bg-aupp-blue/10 px-2.5 py-0.5 text-xs font-medium text-aupp-blue"
+    Sent to Admission: class="inline-flex items-center rounded-full bg-aupp-success/10 px-2.5 py-0.5 text-xs font-medium text-aupp-success"
+
+  Essay-level tag (pill) — exactly these two:
+    AI:     class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text"
+    Edited: class="inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning"
+
+    Flagged:     class="inline-flex items-center rounded-full bg-aupp-danger/10 px-2.5 py-0.5 text-xs font-medium text-aupp-danger"
+    Pending:     class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text"
+
+  Card:
+    class="bg-white rounded-xl border border-aupp-border shadow-sm p-6"
+
+  Table wrapper:
+    <div class="bg-white rounded-xl border border-aupp-border shadow-sm overflow-hidden">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-aupp-border bg-aupp-bg text-left">
+            <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Column</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-aupp-border">
+          <tr class="hover:bg-aupp-bg/60"><td class="px-6 py-4">Cell</td></tr>
+        </tbody>
+      </table>
+    </div>
+  ============================================================ -->
+</head>
+
+<body class="font-sans bg-aupp-bg text-zinc-800 antialiased">
+
+  <!-- ============================================================
+       PAGE: login  (full-screen, outside the app shell)
+       ============================================================ -->
+  <!-- ===== PAGE: login ===== -->
+  <section id="login" class="page min-h-screen bg-white flex">
+
+    <!-- Left: brand panel -->
+    <div class="hidden lg:flex lg:w-[45%] relative bg-aupp-blue flex-col p-10 overflow-hidden">
+      <!-- decorative pattern -->
+      <svg class="absolute inset-0 w-full h-full opacity-[0.07]" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="login-hex" width="42" height="48" patternUnits="userSpaceOnUse" patternTransform="scale(1.4)">
+            <path d="M21 0 L42 12 L42 36 L21 48 L0 36 L0 12 Z" fill="none" stroke="white" stroke-width="1.2"/>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#login-hex)"/>
+      </svg>
+
+      <div class="relative z-10 flex flex-col h-full">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
+          </span>
+          <span class="text-lg font-bold text-white tracking-tight">EssayGrader</span>
+        </div>
+
+        <div class="flex-1 flex items-center justify-center py-8">
+          <div class="w-full max-w-sm aspect-[4/3] rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center">
+            <svg class="w-20 h-20 text-white/70" fill="none" stroke="currentColor" stroke-width="1.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/></svg>
+          </div>
+        </div>
+
+        <div class="space-y-3 pb-4">
+          <h1 class="text-2xl font-bold text-white">Welcome to EssayGrader</h1>
+          <p class="text-sm text-white/70 leading-relaxed max-w-sm">
+            AI-assisted essay grading built for exam intake workflows — consistent, fast, and defensible marks for every professor.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: login form -->
+    <div class="flex-1 flex flex-col p-6">
+      <div class="flex justify-end">
+        <button class="inline-flex items-center gap-1.5 rounded-lg border border-aupp-border px-3 py-1.5 text-sm text-zinc-700 hover:bg-aupp-bg transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18zM3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 014 9 15 15 0 01-4 9 15 15 0 01-4-9 15 15 0 014-9z"/></svg>
+          English
+        </button>
+      </div>
+
+      <div class="flex-1 flex items-center justify-center">
+        <div class="w-full max-w-sm">
+          <div class="flex flex-col items-center mb-8 lg:hidden">
+            <span class="w-12 h-12 rounded-xl bg-aupp-blue text-white flex items-center justify-center mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
+            </span>
+            <h1 class="text-2xl font-bold text-zinc-900 tracking-tight">EssayGrader</h1>
+            <p class="mt-1 text-sm text-aupp-text">AI Essay Assessment System</p>
+          </div>
+
+          <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-8">
+            <h2 class="text-lg font-bold text-aupp-blue text-center mb-6">Login</h2>
+            <div class="space-y-4">
+              <div>
+                <label for="login-email" class="block text-sm font-medium text-zinc-700 mb-1.5">Email</label>
+                <input id="login-email" type="email" placeholder="r.hayes@aupp.edu.kh"
+                       class="w-full rounded-lg border border-aupp-border bg-white px-3.5 py-2.5 text-sm placeholder-aupp-text/60 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+              </div>
+              <div>
+                <label for="login-password" class="block text-sm font-medium text-zinc-700 mb-1.5">Password</label>
+                <input id="login-password" type="password" placeholder="••••••••"
+                       class="w-full rounded-lg border border-aupp-border bg-white px-3.5 py-2.5 text-sm placeholder-aupp-text/60 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+              </div>
+              <div class="flex items-center justify-between text-sm">
+                <label class="flex items-center gap-2 text-zinc-700">
+                  <input type="checkbox" class="rounded border-aupp-border text-aupp-blue focus:ring-aupp-blue/40" />
+                  Remember me
+                </label>
+                <a href="#" onclick="return false" class="font-medium text-aupp-blue hover:underline">Forgot password?</a>
+              </div>
+              <button onclick="showPage('dashboard')"
+                      class="w-full rounded-lg bg-aupp-blue px-4 py-2.5 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+                Sign in
+              </button>
+            </div>
+          </div>
+          <p class="mt-6 text-center text-xs text-aupp-text">© 2026 American University of Phnom Penh · Internal tool</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       APP SHELL — sidebar + top bar, shared by every page except login.
+       Hidden while #login is shown; the router toggles it.
+       ============================================================ -->
+  <div id="app-shell" class="hidden">
+
+    <!-- Sidebar (fixed left) -->
+    <aside class="fixed inset-y-0 left-0 w-60 bg-white border-r border-aupp-border flex flex-col">
+      <div class="h-16 flex items-center gap-2.5 px-5 border-b border-aupp-border">
+        <span class="w-8 h-8 rounded-lg bg-aupp-blue text-white flex items-center justify-center">
+          <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/></svg>
+        </span>
+        <a href="#" onclick="showPage('workspaces'); return false" class="text-lg font-bold text-zinc-900 tracking-tight">EssayGrader</a>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-3 py-5">
+        <p class="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-aupp-text">Navigation</p>
+        <div class="space-y-1">
+          <!-- Sidebar links: data-nav ties each link to a page id (and its sub-pages
+               via data-nav-alias on sections). Active classes are applied by the router. -->
+          <a href="#" onclick="showPage('dashboard'); return false" data-nav="dashboard"
+             class="nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z"/></svg>
+            Dashboard
+          </a>
+          <a href="#" onclick="showPage('workspaces'); return false" data-nav="workspaces"
+             class="nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
+            Workspaces
+          </a>
+          <a href="#" onclick="showPage('recent'); return false" data-nav="recent"
+             class="nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Recent Sessions
+          </a>
+          <a href="#" onclick="showPage('report'); return false" data-nav="report"
+             class="nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+            Reports
+          </a>
+          <a href="#" onclick="showPage('settings'); return false" data-nav="settings"
+             class="nav-link flex items-center gap-3 rounded-lg px-3 py-2 text-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.43.992a7.723 7.723 0 010 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.991a7.712 7.712 0 010-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.28zM15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Settings
+          </a>
+        </div>
+      </nav>
+
+      <!-- User footer -->
+      <div class="px-4 py-4 border-t border-aupp-border">
+        <div class="flex items-center gap-3 px-1">
+          <div class="w-8 h-8 rounded-full bg-aupp-blue text-white flex items-center justify-center text-xs font-semibold shrink-0">RH</div>
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-zinc-900 truncate leading-tight">Dr. Robert Hayes</p>
+            <p class="text-xs text-aupp-text truncate leading-tight">Professor, English</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main column (offset by sidebar width) -->
+    <div class="pl-60">
+
+      <!-- Top bar: title/subtitle filled by the router from each section's data attributes -->
+      <header class="sticky top-0 z-10 h-16 bg-white border-b border-aupp-border flex items-center justify-between px-8 gap-4">
+        <div>
+          <h1 id="topbar-title" class="text-lg font-bold text-zinc-900 leading-tight">Workspaces</h1>
+          <p id="topbar-subtitle" class="text-xs text-aupp-text leading-tight"></p>
+        </div>
+        <div class="flex items-center gap-4">
+          <button class="relative p-1.5 rounded-lg text-aupp-text hover:bg-aupp-bg hover:text-zinc-800">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0"/></svg>
+            <span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-aupp-danger"></span>
+          </button>
+          <div class="relative">
+            <button id="user-menu-btn" class="flex items-center gap-2.5 rounded-lg py-1 px-1.5 hover:bg-aupp-bg">
+              <div class="w-9 h-9 rounded-full bg-aupp-blue text-white flex items-center justify-center text-sm font-semibold">RH</div>
+              <div class="text-left hidden sm:block">
+                <p class="text-sm font-semibold text-zinc-900 leading-tight">Dr. Robert Hayes</p>
+                <p class="text-xs text-aupp-text leading-tight">Professor</p>
+              </div>
+              <svg class="w-4 h-4 text-aupp-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5"/></svg>
+            </button>
+            <div id="user-menu" class="hidden absolute right-0 mt-2 w-44 bg-white rounded-lg border border-aupp-border shadow-lg py-1.5 z-20">
+              <a href="#" onclick="return false" class="block px-4 py-2 text-sm text-zinc-700 hover:bg-aupp-bg">Profile settings</a>
+              <a href="#" onclick="showPage('login'); return false" class="block px-4 py-2 text-sm text-aupp-red hover:bg-aupp-bg">Sign out</a>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Shell page sections live inside <main>; the router shows one at a time -->
+      <main class="p-8">
+
+        <!-- ============================================================
+             PAGE: dashboard — landing overview after login
+             ============================================================ -->
+        <!-- ===== PAGE: dashboard ===== -->
+        <section id="dashboard" class="page space-y-6"
+                 data-title="Dashboard" data-subtitle="Your grading activity at a glance">
+
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <h2 class="text-xl font-bold text-zinc-900">Dashboard</h2>
+              <p class="mt-0.5 text-sm text-aupp-text">Welcome back, Dr. Hayes</p>
+            </div>
+            <button onclick="showPage('create-workspace')"
+                    class="inline-flex items-center gap-2 rounded-lg bg-aupp-blue px-4 py-2 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+              New Workspace
+            </button>
+          </div>
+
+          <!-- Stat cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+            <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <p class="text-sm text-aupp-text">Total workspaces</p>
+              <p class="mt-1.5 text-3xl font-bold text-zinc-900">4</p>
+            </div>
+            <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <p class="text-sm text-aupp-text">Total sessions</p>
+              <p class="mt-1.5 text-3xl font-bold text-zinc-900">12</p>
+            </div>
+            <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <p class="text-sm text-aupp-text">Essays graded</p>
+              <p class="mt-1.5 text-3xl font-bold text-zinc-900">1,240</p>
+            </div>
+            <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <p class="text-sm text-aupp-text">Ready for review</p>
+              <p class="mt-1.5 text-3xl font-bold text-aupp-blue">2</p>
+            </div>
+          </div>
+
+          <!-- Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <h3 class="text-base font-semibold text-zinc-900">Essays graded per month</h3>
+              <div class="mt-4" style="height: 220px">
+                <canvas id="chart-essays-per-month"></canvas>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <h3 class="text-base font-semibold text-zinc-900">Session status</h3>
+              <div class="mt-4" style="height: 220px">
+                <canvas id="chart-session-status"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Recent Sessions mini-list -->
+          <div class="bg-white rounded-xl border border-aupp-border shadow-sm overflow-hidden">
+            <div class="px-6 py-5 border-b border-aupp-border flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-semibold text-zinc-900">Recent Sessions</h3>
+                <p class="mt-0.5 text-sm text-aupp-text">Your most recently active grading sessions</p>
+              </div>
+              <a href="#" onclick="showPage('recent'); return false" class="text-sm font-medium text-aupp-blue hover:underline whitespace-nowrap">View all</a>
+            </div>
+            <ul class="divide-y divide-aupp-border">
+              <li onclick="showPage('results')" class="flex items-center gap-4 px-6 py-4 cursor-pointer hover:bg-aupp-bg/60">
+                <span class="inline-flex w-9 h-9 rounded-lg bg-aupp-warning/10 text-aupp-warning items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="font-semibold text-zinc-900 truncate">Eng Comp — Final</p>
+                  <p class="text-xs text-aupp-text truncate">Fall First Intake 2025</p>
+                </div>
+                <span class="inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning whitespace-nowrap">Grading</span>
+                <span class="text-sm font-semibold text-zinc-900 w-16 text-right whitespace-nowrap">42/96</span>
+              </li>
+              <li onclick="showPage('results')" class="flex items-center gap-4 px-6 py-4 cursor-pointer hover:bg-aupp-bg/60">
+                <span class="inline-flex w-9 h-9 rounded-lg bg-aupp-blue/10 text-aupp-blue items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="font-semibold text-zinc-900 truncate">English Proficiency — Morning</p>
+                  <p class="text-xs text-aupp-text truncate">Fall First Intake 2025</p>
+                </div>
+                <span class="inline-flex items-center rounded-full bg-aupp-blue/10 px-2.5 py-0.5 text-xs font-medium text-aupp-blue whitespace-nowrap">Ready</span>
+                <span class="text-sm font-semibold text-zinc-900 w-16 text-right whitespace-nowrap">92/92</span>
+              </li>
+              <li onclick="showPage('results')" class="flex items-center gap-4 px-6 py-4 cursor-pointer hover:bg-aupp-bg/60">
+                <span class="inline-flex w-9 h-9 rounded-lg bg-aupp-blue/10 text-aupp-blue items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="font-semibold text-zinc-900 truncate">Critical Thinking Essay</p>
+                  <p class="text-xs text-aupp-text truncate">Fall First Intake 2025</p>
+                </div>
+                <span class="inline-flex items-center rounded-full bg-aupp-blue/10 px-2.5 py-0.5 text-xs font-medium text-aupp-blue whitespace-nowrap">Ready</span>
+                <span class="text-sm font-semibold text-zinc-900 w-16 text-right whitespace-nowrap">35/35</span>
+              </li>
+              <li onclick="showPage('results')" class="flex items-center gap-4 px-6 py-4 cursor-pointer hover:bg-aupp-bg/60">
+                <span class="inline-flex w-9 h-9 rounded-lg bg-aupp-success/10 text-aupp-success items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="font-semibold text-zinc-900 truncate">Placement Writing — Early Batch</p>
+                  <p class="text-xs text-aupp-text truncate">Fall First Intake 2025</p>
+                </div>
+                <span class="inline-flex items-center rounded-full bg-aupp-success/10 px-2.5 py-0.5 text-xs font-medium text-aupp-success whitespace-nowrap">Sent to Admission</span>
+                <span class="text-sm font-semibold text-zinc-900 w-16 text-right whitespace-nowrap">56/56</span>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ===== PAGE: workspaces ===== -->
+        <section id="workspaces" class="page hidden space-y-6"
+                 data-title="Workspaces" data-subtitle="Exam intakes you manage">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-zinc-900">Workspaces</h2>
+              <p class="mt-0.5 text-sm text-aupp-text">Each workspace holds the upload sessions and essays for one exam intake.</p>
+            </div>
+            <button onclick="showPage('create-workspace')"
+                    class="inline-flex items-center gap-2 rounded-lg bg-aupp-blue px-4 py-2 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+              New Workspace
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+
+            <!-- Workspace card -->
+            <button onclick="showPage('workspace')"
+                    class="text-left bg-white rounded-xl border border-aupp-border shadow-sm p-6 hover:border-aupp-blue/40 hover:shadow-md transition-all group">
+              <div class="flex items-start justify-between">
+                <span class="inline-flex w-10 h-10 rounded-lg bg-aupp-blue/10 text-aupp-blue items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
+                </span>
+                <span class="inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning">In Progress</span>
+              </div>
+              <h3 class="mt-4 text-base font-semibold text-zinc-900 group-hover:text-aupp-blue transition-colors">Fall First Intake 2025</h3>
+              <p class="mt-0.5 text-xs text-aupp-text">English Placement Exam</p>
+              <div class="mt-5 flex items-center gap-6 text-sm">
+                <div><p class="font-bold text-zinc-900">4</p><p class="text-xs text-aupp-text">Sessions</p></div>
+                <div><p class="font-bold text-zinc-900">279</p><p class="text-xs text-aupp-text">Essays</p></div>
+              </div>
+              <p class="mt-4 pt-4 border-t border-aupp-border/70 text-xs text-aupp-text">Last updated Jun 28, 2026</p>
+            </button>
+
+            <button onclick="showPage('workspace')"
+                    class="text-left bg-white rounded-xl border border-aupp-border shadow-sm p-6 hover:border-aupp-blue/40 hover:shadow-md transition-all group">
+              <div class="flex items-start justify-between">
+                <span class="inline-flex w-10 h-10 rounded-lg bg-aupp-blue/10 text-aupp-blue items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
+                </span>
+                <span class="inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning">In Progress</span>
+              </div>
+              <h3 class="mt-4 text-base font-semibold text-zinc-900 group-hover:text-aupp-blue transition-colors">Fall Second Intake 2025</h3>
+              <p class="mt-0.5 text-xs text-aupp-text">English Placement Exam</p>
+              <div class="mt-5 flex items-center gap-6 text-sm">
+                <div><p class="font-bold text-zinc-900">2</p><p class="text-xs text-aupp-text">Sessions</p></div>
+                <div><p class="font-bold text-zinc-900">57</p><p class="text-xs text-aupp-text">Essays</p></div>
+              </div>
+              <p class="mt-4 pt-4 border-t border-aupp-border/70 text-xs text-aupp-text">Last updated Jul 2, 2026</p>
+            </button>
+
+            <button onclick="showPage('workspace')"
+                    class="text-left bg-white rounded-xl border border-aupp-border shadow-sm p-6 hover:border-aupp-blue/40 hover:shadow-md transition-all group">
+              <div class="flex items-start justify-between">
+                <span class="inline-flex w-10 h-10 rounded-lg bg-aupp-blue/10 text-aupp-blue items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
+                </span>
+                <span class="inline-flex items-center rounded-full bg-aupp-success/10 px-2.5 py-0.5 text-xs font-medium text-aupp-success">Sent to Admission</span>
+              </div>
+              <h3 class="mt-4 text-base font-semibold text-zinc-900 group-hover:text-aupp-blue transition-colors">Spring Intake 2025</h3>
+              <p class="mt-0.5 text-xs text-aupp-text">English Placement Exam</p>
+              <div class="mt-5 flex items-center gap-6 text-sm">
+                <div><p class="font-bold text-zinc-900">6</p><p class="text-xs text-aupp-text">Sessions</p></div>
+                <div><p class="font-bold text-zinc-900">214</p><p class="text-xs text-aupp-text">Essays</p></div>
+              </div>
+              <p class="mt-4 pt-4 border-t border-aupp-border/70 text-xs text-aupp-text">Last updated Mar 14, 2026</p>
+            </button>
+
+            <button onclick="showPage('workspace')"
+                    class="text-left bg-white rounded-xl border border-aupp-border shadow-sm p-6 hover:border-aupp-blue/40 hover:shadow-md transition-all group">
+              <div class="flex items-start justify-between">
+                <span class="inline-flex w-10 h-10 rounded-lg bg-aupp-blue/10 text-aupp-blue items-center justify-center">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"/></svg>
+                </span>
+                <span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">Pending</span>
+              </div>
+              <h3 class="mt-4 text-base font-semibold text-zinc-900 group-hover:text-aupp-blue transition-colors">Summer Bridge 2026</h3>
+              <p class="mt-0.5 text-xs text-aupp-text">Academic Writing Assessment</p>
+              <div class="mt-5 flex items-center gap-6 text-sm">
+                <div><p class="font-bold text-zinc-900">1</p><p class="text-xs text-aupp-text">Sessions</p></div>
+                <div><p class="font-bold text-zinc-900">0</p><p class="text-xs text-aupp-text">Essays</p></div>
+              </div>
+              <p class="mt-4 pt-4 border-t border-aupp-border/70 text-xs text-aupp-text">Created Jul 1, 2026</p>
+            </button>
+
+          </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: create-workspace — form to create a new exam intake
+             ============================================================ -->
+        <!-- ===== PAGE: create-workspace ===== -->
+        <section id="create-workspace" class="page hidden space-y-6"
+                 data-title="Create Workspace" data-subtitle="New exam intake" data-nav-alias="workspaces">
+
+          <!-- Breadcrumb -->
+          <nav class="flex items-center gap-1.5 text-sm">
+            <a href="#" onclick="showPage('workspaces'); return false" class="text-aupp-text hover:text-aupp-blue font-medium transition-colors">Workspaces</a>
+            <svg class="w-4 h-4 text-aupp-text/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            <span class="font-semibold text-zinc-900">New Workspace</span>
+          </nav>
+
+          <h2 class="text-xl font-bold text-zinc-900">Create Workspace</h2>
+
+          <!-- Two-column layout: form + info panel -->
+          <div class="flex flex-col lg:flex-row gap-6 max-w-4xl">
+
+            <div class="flex-1 space-y-6 min-w-0">
+              <!-- Form card -->
+              <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6 space-y-5">
+                <div>
+                  <label for="cw-name" class="block text-sm font-medium text-zinc-700 mb-1.5">Workspace name</label>
+                  <input id="cw-name" type="text" placeholder="e.g. Fall First Intake 2025"
+                         class="w-full rounded-lg border border-aupp-border bg-white px-3.5 py-2.5 text-sm placeholder-aupp-text/60 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+                </div>
+                <div>
+                  <label for="cw-term" class="block text-sm font-medium text-zinc-700 mb-1.5">Intake period / term</label>
+                  <select id="cw-term"
+                          class="w-full rounded-lg border border-aupp-border bg-white px-3.5 py-2.5 text-sm text-zinc-700 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue">
+                    <option>Fall 2025</option>
+                    <option>Spring 2026</option>
+                    <option>Summer 2026</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="cw-description" class="block text-sm font-medium text-zinc-700 mb-1.5">Description <span class="text-aupp-text font-normal">(optional)</span></label>
+                  <textarea id="cw-description" rows="3" placeholder="Notes about this exam intake…"
+                            class="w-full rounded-lg border border-aupp-border bg-white px-3.5 py-2.5 text-sm placeholder-aupp-text/60 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue"></textarea>
+                </div>
+                <div>
+                  <label for="cw-date" class="block text-sm font-medium text-zinc-700 mb-1.5">Default exam date <span class="text-aupp-text font-normal">(optional)</span></label>
+                  <input id="cw-date" type="date"
+                         class="w-full max-w-xs rounded-lg border border-aupp-border bg-white px-3.5 py-2.5 text-sm text-zinc-700 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+                </div>
+              </div>
+
+              <!-- Footer actions -->
+              <div class="flex items-center gap-3">
+                <button onclick="showPage('workspace')"
+                        class="inline-flex items-center gap-2 rounded-lg bg-aupp-blue px-4 py-2 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+                  Create Workspace
+                </button>
+                <button onclick="showPage('workspaces')"
+                        class="inline-flex items-center gap-2 rounded-lg border border-aupp-border bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">
+                  Cancel
+                </button>
+              </div>
+            </div>
+
+            <!-- Info panel -->
+            <aside class="w-full lg:w-72 shrink-0">
+              <div class="bg-aupp-blue/5 border border-aupp-blue/20 rounded-xl p-5 space-y-3">
+                <h3 class="text-sm font-semibold text-zinc-900">What's a workspace?</h3>
+                <p class="text-sm text-aupp-text leading-relaxed">
+                  A workspace groups all the grading sessions for one exam intake — for example, a term's placement exam or a single course's final essays.
+                </p>
+                <ul class="text-sm text-aupp-text leading-relaxed space-y-1.5 list-disc list-inside">
+                  <li>Sessions and rubrics live inside the workspace</li>
+                  <li>The term helps you filter reports later</li>
+                  <li>You can rename or archive it anytime from Settings</li>
+                </ul>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: workspace — inside one exam intake: its grading sessions
+             ============================================================ -->
+        <!-- ===== PAGE: workspace ===== -->
+        <section id="workspace" class="page hidden space-y-6"
+                 data-title="Fall First Intake 2025" data-subtitle="Workspace · English Placement Exam" data-nav-alias="workspaces">
+
+          <!-- Breadcrumb -->
+          <nav class="flex items-center gap-1.5 text-sm">
+            <a href="#" onclick="showPage('workspaces'); return false" class="text-aupp-text hover:text-aupp-blue font-medium transition-colors">Workspaces</a>
+            <svg class="w-4 h-4 text-aupp-text/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            <span class="font-semibold text-zinc-900">Fall First Intake 2025</span>
+          </nav>
+
+          <!-- Heading + primary action -->
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xl font-bold text-zinc-900">Fall First Intake 2025</h2>
+              <p class="mt-0.5 text-sm text-aupp-text">4 sessions · 279 essays · English Placement Exam</p>
+            </div>
+            <button onclick="showPage('new-session')"
+                    class="inline-flex items-center gap-2 rounded-lg bg-aupp-blue px-4 py-2 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+              New Session
+            </button>
+          </div>
+
+          <!-- Summary banners -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="rounded-xl border border-aupp-warning/30 bg-aupp-warning/10 p-5 flex items-center gap-4">
+              <span class="inline-flex w-10 h-10 rounded-lg bg-aupp-warning text-white items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </span>
+              <div>
+                <p class="text-2xl font-bold text-zinc-900 leading-tight">1</p>
+                <p class="text-sm text-zinc-700">Session grading in progress</p>
+              </div>
+            </div>
+            <div class="rounded-xl border border-aupp-blue/20 bg-aupp-blue/5 p-5 flex items-center gap-4">
+              <span class="inline-flex w-10 h-10 rounded-lg bg-aupp-blue text-white items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.26 10.147a60.436 60.436 0 00-.491 6.347A48.627 48.627 0 0112 20.904a48.627 48.627 0 018.232-4.41 60.46 60.46 0 00-.491-6.347m-15.482 0a50.57 50.57 0 00-2.658-.813A59.905 59.905 0 0112 3.493a59.902 59.902 0 0110.399 5.84c-.896.248-1.783.52-2.658.814m-15.482 0A50.697 50.697 0 0112 13.489a50.702 50.702 0 017.74-3.342M6.75 15a.75.75 0 100-1.5.75.75 0 000 1.5zm0 0v-3.675A55.378 55.378 0 0112 8.443m-7.007 11.55A5.981 5.981 0 006.75 15.75v-1.5"/></svg>
+              </span>
+              <div>
+                <p class="text-2xl font-bold text-zinc-900 leading-tight">2</p>
+                <p class="text-sm text-zinc-700">Sessions ready for your review</p>
+              </div>
+            </div>
+            <div class="rounded-xl border border-aupp-success/30 bg-aupp-success/10 p-5 flex items-center gap-4">
+              <span class="inline-flex w-10 h-10 rounded-lg bg-aupp-success text-white items-center justify-center shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              </span>
+              <div>
+                <p class="text-2xl font-bold text-zinc-900 leading-tight">1</p>
+                <p class="text-sm text-zinc-700">Session sent to Admission</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sessions table -->
+          <div class="bg-white rounded-xl border border-aupp-border shadow-sm overflow-hidden">
+            <div class="px-6 py-5 border-b border-aupp-border">
+              <h3 class="text-base font-semibold text-zinc-900">Sessions in this Workspace</h3>
+              <p class="mt-0.5 text-sm text-aupp-text">Click a session to open grading progress or review results</p>
+            </div>
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-aupp-border bg-aupp-bg text-left">
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Session Name</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Exam Date</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Essays</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Progress</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Status</th>
+                  <th class="px-6 py-3"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-aupp-border">
+
+                <!-- Grading (in progress) → grading page -->
+                <tr onclick="showPage('grading')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                      <span class="inline-flex w-8 h-8 rounded-lg bg-aupp-warning/10 text-aupp-warning items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                      </span>
+                      <span class="font-semibold text-zinc-900">Eng Comp — Final</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4 text-aupp-text">02 Jul 2026</td>
+                  <td class="px-6 py-4 font-semibold text-zinc-900">96</td>
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-24 h-1.5 rounded-full bg-aupp-inactive overflow-hidden">
+                        <div class="h-full rounded-full bg-aupp-warning" style="width: 44%"></div>
+                      </div>
+                      <span class="text-xs text-aupp-text whitespace-nowrap">42/96</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <span class="inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning">Grading</span>
+                  </td>
+                  <td class="px-6 py-4 text-right">
+                    <button onclick="event.stopPropagation(); showPage('grading')"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-aupp-border bg-white px-3.5 py-1.5 text-sm font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">
+                      View
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Ready → results page -->
+                <tr onclick="showPage('results')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                      <span class="inline-flex w-8 h-8 rounded-lg bg-aupp-blue/10 text-aupp-blue items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                      </span>
+                      <span class="font-semibold text-zinc-900">English Proficiency — Morning</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4 text-aupp-text">28 Jun 2026</td>
+                  <td class="px-6 py-4 font-semibold text-zinc-900">92</td>
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-24 h-1.5 rounded-full bg-aupp-inactive overflow-hidden">
+                        <div class="h-full rounded-full bg-aupp-blue" style="width: 100%"></div>
+                      </div>
+                      <span class="text-xs text-aupp-text whitespace-nowrap">92/92</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <span class="inline-flex items-center rounded-full bg-aupp-blue/10 px-2.5 py-0.5 text-xs font-medium text-aupp-blue">Ready</span>
+                  </td>
+                  <td class="px-6 py-4 text-right">
+                    <button onclick="event.stopPropagation(); showPage('results')"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-aupp-blue px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+                      Review
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Ready → results page -->
+                <tr onclick="showPage('results')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                      <span class="inline-flex w-8 h-8 rounded-lg bg-aupp-blue/10 text-aupp-blue items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                      </span>
+                      <span class="font-semibold text-zinc-900">Critical Thinking Essay</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4 text-aupp-text">28 Jun 2026</td>
+                  <td class="px-6 py-4 font-semibold text-zinc-900">35</td>
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-24 h-1.5 rounded-full bg-aupp-inactive overflow-hidden">
+                        <div class="h-full rounded-full bg-aupp-blue" style="width: 100%"></div>
+                      </div>
+                      <span class="text-xs text-aupp-text whitespace-nowrap">35/35</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <span class="inline-flex items-center rounded-full bg-aupp-blue/10 px-2.5 py-0.5 text-xs font-medium text-aupp-blue">Ready</span>
+                  </td>
+                  <td class="px-6 py-4 text-right">
+                    <button onclick="event.stopPropagation(); showPage('results')"
+                            class="inline-flex items-center gap-1.5 rounded-lg bg-aupp-blue px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+                      Review
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                    </button>
+                  </td>
+                </tr>
+
+                <!-- Sent to Admission → results page -->
+                <tr onclick="showPage('results')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-3">
+                      <span class="inline-flex w-8 h-8 rounded-lg bg-aupp-success/10 text-aupp-success items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                      </span>
+                      <span class="font-semibold text-zinc-900">Placement Writing — Early Batch</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4 text-aupp-text">15 Jun 2026</td>
+                  <td class="px-6 py-4 font-semibold text-zinc-900">56</td>
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-24 h-1.5 rounded-full bg-aupp-inactive overflow-hidden">
+                        <div class="h-full rounded-full bg-aupp-success" style="width: 100%"></div>
+                      </div>
+                      <span class="text-xs text-aupp-text whitespace-nowrap">56/56</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <span class="inline-flex items-center rounded-full bg-aupp-success/10 px-2.5 py-0.5 text-xs font-medium text-aupp-success">Sent to Admission</span>
+                  </td>
+                  <td class="px-6 py-4 text-right">
+                    <button onclick="event.stopPropagation(); showPage('results')"
+                            class="inline-flex items-center gap-1.5 rounded-lg border border-aupp-border bg-white px-3.5 py-1.5 text-sm font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">
+                      View
+                      <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                    </button>
+                  </td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: new-session — create session + upload essay PDFs
+             ============================================================ -->
+        <!-- ===== PAGE: new-session ===== -->
+        <section id="new-session" class="page hidden space-y-6"
+                 data-title="New Session" data-subtitle="Fall First Intake 2025" data-nav-alias="workspaces">
+
+          <!-- Breadcrumb -->
+          <nav class="flex items-center gap-1.5 text-sm">
+            <a href="#" onclick="showPage('workspaces'); return false" class="text-aupp-text hover:text-aupp-blue font-medium transition-colors">Workspaces</a>
+            <svg class="w-4 h-4 text-aupp-text/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            <a href="#" onclick="showPage('workspace'); return false" class="text-aupp-text hover:text-aupp-blue font-medium transition-colors">Fall First Intake 2025</a>
+            <svg class="w-4 h-4 text-aupp-text/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            <span class="font-semibold text-zinc-900">New Session</span>
+          </nav>
+
+          <!-- Heading + step indicator -->
+          <div class="flex items-center justify-between gap-6 flex-wrap">
+            <h2 class="text-xl font-bold text-zinc-900">New Session</h2>
+            <div class="flex items-center gap-2 text-sm">
+              <span class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-aupp-blue text-white text-xs font-semibold flex items-center justify-center">1</span>
+                <span class="font-semibold text-aupp-blue">Session &amp; Upload</span>
+              </span>
+              <span class="w-8 h-px bg-aupp-border"></span>
+              <span class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-aupp-inactive text-aupp-text text-xs font-semibold flex items-center justify-center">2</span>
+                <span class="font-medium text-aupp-text">Map Students</span>
+              </span>
+              <span class="w-8 h-px bg-aupp-border"></span>
+              <span class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-aupp-inactive text-aupp-text text-xs font-semibold flex items-center justify-center">3</span>
+                <span class="font-medium text-aupp-text">Start Grading</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Part 1: Session form -->
+          <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+            <h3 class="text-base font-semibold text-zinc-900">Session Details</h3>
+            <p class="mt-0.5 text-sm text-aupp-text">Basic information for this grading session</p>
+            <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label for="session-name" class="block text-sm font-medium text-zinc-700 mb-1.5">Session name</label>
+                <input id="session-name" type="text" placeholder="Eng Comp — Final"
+                       class="w-full rounded-lg border border-aupp-border bg-white px-3.5 py-2.5 text-sm placeholder-aupp-text/60 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+              </div>
+              <div>
+                <label for="session-date" class="block text-sm font-medium text-zinc-700 mb-1.5">Exam date</label>
+                <input id="session-date" type="date"
+                       class="w-full rounded-lg border border-aupp-border bg-white px-3.5 py-2.5 text-sm text-zinc-700 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Part 2: Upload area (visual hero) -->
+          <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6 space-y-5">
+            <div>
+              <h3 class="text-base font-semibold text-zinc-900">Upload Essays</h3>
+              <p class="mt-0.5 text-sm text-aupp-text">Add the batch of student essay PDFs for this session</p>
+            </div>
+
+            <!-- Drop zone -->
+            <div class="rounded-xl border-2 border-dashed border-aupp-blue/40 bg-aupp-blue/[0.02] px-6 py-14 flex flex-col items-center text-center cursor-pointer hover:border-aupp-blue hover:bg-aupp-blue/5 transition-colors">
+              <span class="w-14 h-14 rounded-full bg-aupp-blue/10 text-aupp-blue flex items-center justify-center">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"/></svg>
+              </span>
+              <p class="mt-4 text-base font-bold text-zinc-900">Drag &amp; drop essay PDFs here</p>
+              <p class="mt-1.5 text-sm text-aupp-text">or <span class="font-medium text-aupp-blue underline underline-offset-2">click to browse</span> · PDF only · max 10 MB each · up to 300 files</p>
+            </div>
+
+            <!-- Uploaded files list -->
+            <div class="rounded-xl border border-aupp-border overflow-hidden">
+              <div class="px-5 py-3.5 bg-aupp-bg border-b border-aupp-border flex items-center gap-3 text-sm">
+                <span class="font-semibold text-zinc-900">5 files selected</span>
+                <span class="font-medium text-aupp-success">2 valid</span>
+                <span class="font-medium text-aupp-danger">3 need attention</span>
+              </div>
+              <ul class="divide-y divide-aupp-border text-sm">
+
+                <!-- Valid -->
+                <li class="flex items-center gap-3 px-5 py-3">
+                  <svg class="w-5 h-5 text-aupp-success shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <span class="font-medium text-zinc-900 truncate">STU10234.pdf</span>
+                  <span class="ml-auto text-aupp-text whitespace-nowrap">412 KB</span>
+                  <span class="flex items-center gap-1.5 font-medium text-aupp-success whitespace-nowrap w-44">
+                    <span class="w-1.5 h-1.5 rounded-full bg-aupp-success"></span>Valid
+                  </span>
+                  <button class="p-1 rounded text-aupp-text/60 hover:text-aupp-red hover:bg-aupp-red/5 transition-colors" title="Remove file">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </li>
+
+                <!-- Too large (amber) -->
+                <li class="flex items-center gap-3 px-5 py-3 bg-aupp-warning/[0.06]">
+                  <svg class="w-5 h-5 text-aupp-warning shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+                  <span class="font-medium text-zinc-900 truncate">STU10298.pdf</span>
+                  <span class="ml-auto text-aupp-text whitespace-nowrap">12.1 MB</span>
+                  <span class="flex items-center gap-1.5 font-medium text-aupp-warning whitespace-nowrap w-44">
+                    <span class="w-1.5 h-1.5 rounded-full bg-aupp-warning"></span>Too large (&gt;10 MB)
+                  </span>
+                  <button class="p-1 rounded text-aupp-text/60 hover:text-aupp-red hover:bg-aupp-red/5 transition-colors" title="Remove file">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </li>
+
+                <!-- Valid -->
+                <li class="flex items-center gap-3 px-5 py-3">
+                  <svg class="w-5 h-5 text-aupp-success shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <span class="font-medium text-zinc-900 truncate">STU10307.pdf</span>
+                  <span class="ml-auto text-aupp-text whitespace-nowrap">196 KB</span>
+                  <span class="flex items-center gap-1.5 font-medium text-aupp-success whitespace-nowrap w-44">
+                    <span class="w-1.5 h-1.5 rounded-full bg-aupp-success"></span>Valid
+                  </span>
+                  <button class="p-1 rounded text-aupp-text/60 hover:text-aupp-red hover:bg-aupp-red/5 transition-colors" title="Remove file">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </li>
+
+                <!-- No extractable text (red) -->
+                <li class="flex items-center gap-3 px-5 py-3 bg-aupp-danger/[0.04]">
+                  <svg class="w-5 h-5 text-aupp-danger shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <span class="font-medium text-zinc-900 truncate">essay_scan_blurry.pdf</span>
+                  <span class="ml-auto text-aupp-text whitespace-nowrap">3.1 MB</span>
+                  <span class="flex items-center gap-1.5 font-medium text-aupp-danger whitespace-nowrap w-44">
+                    <span class="w-1.5 h-1.5 rounded-full bg-aupp-danger"></span>Error: no extractable text
+                  </span>
+                  <button class="p-1 rounded text-aupp-text/60 hover:text-aupp-red hover:bg-aupp-red/5 transition-colors" title="Remove file">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </li>
+
+                <!-- Not a PDF (red) -->
+                <li class="flex items-center gap-3 px-5 py-3 bg-aupp-danger/[0.04]">
+                  <svg class="w-5 h-5 text-aupp-danger shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  <span class="font-medium text-zinc-900 truncate">assignment_notes.docx</span>
+                  <span class="ml-auto text-aupp-text whitespace-nowrap">88 KB</span>
+                  <span class="flex items-center gap-1.5 font-medium text-aupp-danger whitespace-nowrap w-44">
+                    <span class="w-1.5 h-1.5 rounded-full bg-aupp-danger"></span>Error: not a PDF
+                  </span>
+                  <button class="p-1 rounded text-aupp-text/60 hover:text-aupp-red hover:bg-aupp-red/5 transition-colors" title="Remove file">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                  </button>
+                </li>
+
+              </ul>
+            </div>
+
+            <!-- Summary line -->
+            <p class="text-sm text-aupp-text">
+              <span class="font-semibold text-aupp-success">2 valid</span> ·
+              <span class="font-semibold text-aupp-danger">3 need attention</span> —
+              files with errors will be excluded from grading unless replaced.
+            </p>
+          </div>
+
+          <!-- Footer actions -->
+          <div class="flex items-center justify-between">
+            <button onclick="showPage('workspace')"
+                    class="inline-flex items-center gap-2 rounded-lg border border-aupp-border bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">
+              Cancel
+            </button>
+            <!-- Disabled state (use until at least one valid file is uploaded):
+            <button disabled
+                    class="inline-flex items-center gap-2 rounded-lg bg-aupp-inactive px-5 py-2.5 text-sm font-semibold text-aupp-text cursor-not-allowed">
+              Next: Map Students
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            </button>
+            -->
+            <button onclick="showPage('mapping')"
+                    class="inline-flex items-center gap-2 rounded-lg bg-aupp-blue px-5 py-2.5 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+              Next: Map Students
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: mapping — confirm which PDF belongs to which student
+             ============================================================ -->
+        <!-- ===== PAGE: mapping ===== -->
+        <section id="mapping" class="page hidden space-y-6"
+                 data-title="Map Students" data-subtitle="New Session · Fall First Intake 2025" data-nav-alias="workspaces">
+
+          <!-- Breadcrumb -->
+          <nav class="flex items-center gap-1.5 text-sm flex-wrap">
+            <a href="#" onclick="showPage('workspaces'); return false" class="text-aupp-text hover:text-aupp-blue font-medium transition-colors">Workspaces</a>
+            <svg class="w-4 h-4 text-aupp-text/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            <a href="#" onclick="showPage('workspace'); return false" class="text-aupp-text hover:text-aupp-blue font-medium transition-colors">Fall First Intake 2025</a>
+            <svg class="w-4 h-4 text-aupp-text/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            <a href="#" onclick="showPage('new-session'); return false" class="text-aupp-text hover:text-aupp-blue font-medium transition-colors">New Session</a>
+            <svg class="w-4 h-4 text-aupp-text/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            <span class="font-semibold text-zinc-900">Map Students</span>
+          </nav>
+
+          <!-- Heading + step indicator -->
+          <div class="flex items-center justify-between gap-6 flex-wrap">
+            <h2 class="text-xl font-bold text-zinc-900">Map files to students</h2>
+            <div class="flex items-center gap-2 text-sm">
+              <span class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-aupp-success text-white flex items-center justify-center">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>
+                </span>
+                <span class="font-medium text-aupp-success">Session &amp; Upload</span>
+              </span>
+              <span class="w-8 h-px bg-aupp-border"></span>
+              <span class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-aupp-blue text-white text-xs font-semibold flex items-center justify-center">2</span>
+                <span class="font-semibold text-aupp-blue">Map Students</span>
+              </span>
+              <span class="w-8 h-px bg-aupp-border"></span>
+              <span class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded-full bg-aupp-inactive text-aupp-text text-xs font-semibold flex items-center justify-center">3</span>
+                <span class="font-medium text-aupp-text">Start Grading</span>
+              </span>
+            </div>
+          </div>
+
+          <!-- Info banner -->
+          <div class="rounded-xl border border-aupp-blue/20 bg-aupp-blue/5 px-5 py-4 flex items-start gap-3">
+            <svg class="w-5 h-5 text-aupp-blue shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12v-.008z"/></svg>
+            <p class="text-sm text-zinc-700 leading-relaxed">
+              We read student IDs from filenames (e.g. <code class="rounded bg-white border border-aupp-border px-1.5 py-0.5 text-xs font-mono text-zinc-800">STU10234.pdf</code>).
+              <span class="font-semibold text-aupp-blue">Please review and fix any unmatched files before grading.</span>
+            </p>
+          </div>
+
+          <!-- Mapping table -->
+          <div class="bg-white rounded-xl border border-aupp-border shadow-sm overflow-hidden">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-aupp-border bg-aupp-bg text-left">
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Filename</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Student ID</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Match Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-aupp-border">
+
+                <!-- Auto-matched -->
+                <tr class="hover:bg-aupp-bg/60">
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-2.5">
+                      <svg class="w-4 h-4 text-aupp-text shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                      <span class="font-medium text-zinc-900">STU10234.pdf</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4 font-mono text-[13px] text-zinc-700">STU-10234</td>
+                  <td class="px-6 py-4">
+                    <span class="inline-flex items-center gap-1.5 text-aupp-success font-medium">
+                      <span class="w-1.5 h-1.5 rounded-full bg-aupp-success"></span>Auto-matched
+                    </span>
+                  </td>
+                </tr>
+
+                <!-- Auto-matched -->
+                <tr class="hover:bg-aupp-bg/60">
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-2.5">
+                      <svg class="w-4 h-4 text-aupp-text shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                      <span class="font-medium text-zinc-900">STU10307.pdf</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4 font-mono text-[13px] text-zinc-700">STU-10307</td>
+                  <td class="px-6 py-4">
+                    <span class="inline-flex items-center gap-1.5 text-aupp-success font-medium">
+                      <span class="w-1.5 h-1.5 rounded-full bg-aupp-success"></span>Auto-matched
+                    </span>
+                  </td>
+                </tr>
+
+                <!-- Needs input -->
+                <tr class="bg-aupp-warning/[0.07]">
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-2.5">
+                      <svg class="w-4 h-4 text-aupp-warning shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+                      <span class="font-medium text-zinc-900">final_essay_v2.pdf</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <input type="text" placeholder="STU-00000"
+                           class="w-32 rounded-lg border border-aupp-warning bg-white px-3 py-1.5 text-[13px] font-mono placeholder-aupp-text/50 focus:outline-none focus:ring-2 focus:ring-aupp-warning/40" />
+                  </td>
+                  <td class="px-6 py-4">
+                    <span class="inline-flex items-center gap-1.5 text-aupp-warning font-medium">
+                      <span class="w-1.5 h-1.5 rounded-full bg-aupp-warning"></span>Needs input
+                    </span>
+                  </td>
+                </tr>
+
+                <!-- Auto-matched -->
+                <tr class="hover:bg-aupp-bg/60">
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-2.5">
+                      <svg class="w-4 h-4 text-aupp-text shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"/></svg>
+                      <span class="font-medium text-zinc-900">STU10352.pdf</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4 font-mono text-[13px] text-zinc-700">STU-10352</td>
+                  <td class="px-6 py-4">
+                    <span class="inline-flex items-center gap-1.5 text-aupp-success font-medium">
+                      <span class="w-1.5 h-1.5 rounded-full bg-aupp-success"></span>Auto-matched
+                    </span>
+                  </td>
+                </tr>
+
+                <!-- Needs input -->
+                <tr class="bg-aupp-warning/[0.07]">
+                  <td class="px-6 py-4">
+                    <div class="flex items-center gap-2.5">
+                      <svg class="w-4 h-4 text-aupp-warning shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/></svg>
+                      <span class="font-medium text-zinc-900">placement_test_morning.pdf</span>
+                    </div>
+                  </td>
+                  <td class="px-6 py-4">
+                    <input type="text" placeholder="STU-00000"
+                           class="w-32 rounded-lg border border-aupp-warning bg-white px-3 py-1.5 text-[13px] font-mono placeholder-aupp-text/50 focus:outline-none focus:ring-2 focus:ring-aupp-warning/40" />
+                  </td>
+                  <td class="px-6 py-4">
+                    <span class="inline-flex items-center gap-1.5 text-aupp-warning font-medium">
+                      <span class="w-1.5 h-1.5 rounded-full bg-aupp-warning"></span>Needs input
+                    </span>
+                  </td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Summary line -->
+          <p class="text-sm text-aupp-text">
+            <span class="font-semibold text-aupp-success">3 matched</span> ·
+            <span class="font-semibold text-aupp-warning">2 need attention</span> —
+            unmatched files will be graded without a student record until an ID is provided.
+          </p>
+
+          <!-- Footer actions -->
+          <div class="flex items-center justify-between">
+            <button onclick="showPage('new-session')"
+                    class="inline-flex items-center gap-2 rounded-lg border border-aupp-border bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">
+              Back
+            </button>
+            <button onclick="showPage('grading')"
+                    class="inline-flex items-center gap-2 rounded-lg bg-aupp-blue px-5 py-2.5 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/></svg>
+              Start Grading
+            </button>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: grading — AI batch grading in progress (animated)
+             ============================================================ -->
+        <!-- ===== PAGE: grading ===== -->
+        <section id="grading" class="page hidden space-y-6"
+                 data-title="Eng Comp — Final" data-subtitle="AI grading in progress" data-nav-alias="workspaces">
+
+          <!-- Breadcrumb -->
+          <nav class="flex items-center gap-1.5 text-sm">
+            <a href="#" onclick="showPage('workspaces'); return false" class="text-aupp-text hover:text-aupp-blue font-medium transition-colors">Workspaces</a>
+            <svg class="w-4 h-4 text-aupp-text/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            <a href="#" onclick="showPage('workspace'); return false" class="text-aupp-text hover:text-aupp-blue font-medium transition-colors">Fall First Intake 2025</a>
+            <svg class="w-4 h-4 text-aupp-text/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            <span class="font-semibold text-zinc-900">Eng Comp — Final</span>
+          </nav>
+
+          <!-- Centered content column -->
+          <div class="max-w-[680px] mx-auto space-y-6 pt-4">
+
+            <!-- Heading -->
+            <div class="text-center">
+              <span class="inline-flex w-14 h-14 rounded-2xl bg-aupp-blue/10 text-aupp-blue items-center justify-center">
+                <svg class="w-7 h-7 animate-spin" style="animation-duration: 2.5s" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"/></svg>
+              </span>
+              <h2 class="mt-4 text-xl font-bold text-zinc-900">Eng Comp — Final</h2>
+              <p class="mt-1 text-sm text-aupp-text">AI grading in progress — analysing and scoring each submission</p>
+            </div>
+
+            <!-- Progress card -->
+            <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6 space-y-4">
+              <div class="flex items-end justify-between">
+                <p class="text-sm font-medium text-aupp-text">Batch progress</p>
+                <p class="text-2xl font-bold text-aupp-blue leading-none"><span id="grading-percent">39</span>%</p>
+              </div>
+              <div class="h-3 rounded-full bg-aupp-inactive overflow-hidden">
+                <div id="grading-bar" class="h-full rounded-full bg-aupp-blue transition-all duration-700 ease-out" style="width: 39%"></div>
+              </div>
+              <div class="flex items-center justify-between text-sm">
+                <p class="font-bold text-zinc-900"><span id="grading-count">47</span> / 120 essays graded</p>
+                <p class="text-aupp-text" id="grading-eta">~3 min remaining</p>
+              </div>
+            </div>
+
+            <!-- Info banner -->
+            <div class="rounded-xl border border-aupp-blue/20 bg-aupp-blue/5 px-5 py-4 flex items-start gap-3">
+              <svg class="w-5 h-5 text-aupp-blue shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12v-.008z"/></svg>
+              <p class="text-sm text-zinc-700 leading-relaxed">
+                <span class="font-semibold text-aupp-blue">You can safely leave this page</span> —
+                grading continues in the background and you will be notified when it completes.
+              </p>
+            </div>
+
+            <!-- Recently graded -->
+            <div class="bg-white rounded-xl border border-aupp-border shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 border-b border-aupp-border flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-aupp-success animate-pulse"></span>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-aupp-text">Recently graded</h3>
+              </div>
+              <ul class="divide-y divide-aupp-border text-sm">
+                <li class="flex items-center justify-between px-5 py-3">
+                  <span class="flex items-center gap-2.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-aupp-success"></span>
+                    <span class="font-mono text-[13px] text-zinc-700">STU10231</span>
+                  </span>
+                  <span class="font-semibold text-zinc-900">32 / 40</span>
+                </li>
+                <li class="flex items-center justify-between px-5 py-3">
+                  <span class="flex items-center gap-2.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-aupp-success"></span>
+                    <span class="font-mono text-[13px] text-zinc-700">STU10230</span>
+                  </span>
+                  <span class="font-semibold text-zinc-900">27 / 40</span>
+                </li>
+                <li class="flex items-center justify-between px-5 py-3">
+                  <span class="flex items-center gap-2.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-aupp-warning"></span>
+                    <span class="font-mono text-[13px] text-zinc-700">STU10229</span>
+                  </span>
+                  <span class="inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning">Flagged for review</span>
+                </li>
+                <li class="flex items-center justify-between px-5 py-3">
+                  <span class="flex items-center gap-2.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-aupp-success"></span>
+                    <span class="font-mono text-[13px] text-zinc-700">STU10228</span>
+                  </span>
+                  <span class="font-semibold text-zinc-900">35 / 40</span>
+                </li>
+              </ul>
+            </div>
+
+            <!-- Footer action -->
+            <div class="flex justify-center pb-4">
+              <button onclick="showPage('results')"
+                      class="inline-flex items-center gap-2 rounded-lg bg-aupp-blue px-5 py-2.5 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+                View Results
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: results — graded batch: summary stats + ranked scores
+             ============================================================ -->
+        <!-- ===== PAGE: results ===== -->
+        <section id="results" class="page hidden space-y-6"
+                 data-title="Eng Comp — Final" data-subtitle="Results · 120 essays" data-nav-alias="workspaces">
+
+          <!-- Breadcrumb -->
+          <nav class="flex items-center gap-1.5 text-sm">
+            <a href="#" onclick="showPage('workspaces'); return false" class="text-aupp-text hover:text-aupp-blue font-medium transition-colors">Workspaces</a>
+            <svg class="w-4 h-4 text-aupp-text/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            <a href="#" onclick="showPage('workspace'); return false" class="text-aupp-text hover:text-aupp-blue font-medium transition-colors">Fall First Intake 2025</a>
+            <svg class="w-4 h-4 text-aupp-text/60" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+            <span class="font-semibold text-zinc-900">Eng Comp — Final</span>
+          </nav>
+
+          <!-- Heading -->
+          <div>
+            <div class="flex items-center gap-3">
+              <h2 class="text-xl font-bold text-zinc-900">Eng Comp — Final</h2>
+              <span id="results-status-pill" class="inline-flex items-center rounded-full bg-aupp-blue/10 px-2.5 py-0.5 text-xs font-medium text-aupp-blue">Ready</span>
+              <span id="results-updated-nudge" class="hidden text-xs font-medium text-aupp-warning">Updated · re-notify?</span>
+            </div>
+            <p class="mt-0.5 text-sm text-aupp-text">Results · 120 essays · AI grading complete</p>
+          </div>
+
+          <!-- Stat cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <p class="text-sm font-medium text-aupp-text">Average</p>
+              <p class="mt-2 text-3xl font-bold text-zinc-900">29.4 <span class="text-base font-semibold text-aupp-text">/ 40</span></p>
+            </div>
+            <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <p class="text-sm font-medium text-aupp-text">Highest</p>
+              <p class="mt-2 text-3xl font-bold text-aupp-success">38 <span class="text-base font-semibold text-aupp-text">/ 40</span></p>
+            </div>
+            <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <p class="text-sm font-medium text-aupp-text">Lowest</p>
+              <p class="mt-2 text-3xl font-bold text-aupp-danger">14 <span class="text-base font-semibold text-aupp-text">/ 40</span></p>
+            </div>
+          </div>
+
+          <!-- Toolbar -->
+          <div class="flex items-center justify-between gap-4 flex-wrap">
+            <div class="relative">
+              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-aupp-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+              <input type="text" placeholder="Search student…"
+                     class="w-72 rounded-lg border border-aupp-border bg-white pl-9 pr-3 py-2 text-sm placeholder-aupp-text/70 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+            </div>
+            <div class="flex items-center gap-3">
+              <button class="inline-flex items-center gap-2 rounded-lg border border-aupp-border bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+                Export to Excel
+              </button>
+              <button onclick="notifyAdmission()"
+                      class="inline-flex items-center gap-2 rounded-lg bg-aupp-blue px-4 py-2 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75"/></svg>
+                Notify Admission
+              </button>
+              <span id="results-notify-confirm" class="hidden text-sm font-medium text-aupp-success whitespace-nowrap">Admission notified ✓</span>
+            </div>
+          </div>
+
+          <!-- Ranking table.
+               Per-criterion breakdown: to switch it on later, uncomment the four <th>
+               columns below and the matching four <td> cells in each row (an example
+               set is included, commented, in the rank-1 row). The visible "Predicted
+               score" column then becomes the Total /40. -->
+          <div class="bg-white rounded-xl border border-aupp-border shadow-sm overflow-hidden">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-aupp-border bg-aupp-bg text-left">
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text w-16">Rank</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Student</th>
+                  <!--
+                  <th class="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text text-right">Task /10</th>
+                  <th class="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text text-right">Coherence /10</th>
+                  <th class="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text text-right">Lexical /10</th>
+                  <th class="px-4 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text text-right">Grammar /10</th>
+                  -->
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Predicted Score /40</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Status</th>
+                  <th class="px-6 py-3 w-12"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-aupp-border">
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-3.5 font-semibold text-aupp-text">1</td>
+                  <td class="px-6 py-3.5">
+                    <p class="font-semibold text-zinc-900 leading-tight">Dara Pich</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10241</p>
+                  </td>
+                  <!-- Per-criterion example cells (pair with the commented <th> columns):
+                  <td class="px-4 py-3.5 text-right text-zinc-700">10</td>
+                  <td class="px-4 py-3.5 text-right text-zinc-700">9</td>
+                  <td class="px-4 py-3.5 text-right text-zinc-700">10</td>
+                  <td class="px-4 py-3.5 text-right text-zinc-700">9</td>
+                  -->
+                  <td class="px-6 py-3.5"><span class="text-base font-bold text-aupp-success">38</span> <span class="text-xs text-aupp-text">/ 40</span></td>
+                  <td class="px-6 py-3.5"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                  <td class="px-6 py-3.5 text-right"><svg class="w-4 h-4 text-aupp-text inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-3.5 font-semibold text-aupp-text">2</td>
+                  <td class="px-6 py-3.5">
+                    <p class="font-semibold text-zinc-900 leading-tight">Sophea Lim</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10234</p>
+                  </td>
+                  <td class="px-6 py-3.5"><span class="text-base font-bold text-aupp-success">35</span> <span class="text-xs text-aupp-text">/ 40</span></td>
+                  <td class="px-6 py-3.5"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                  <td class="px-6 py-3.5 text-right"><svg class="w-4 h-4 text-aupp-text inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-3.5 font-semibold text-aupp-text">3</td>
+                  <td class="px-6 py-3.5">
+                    <p class="font-semibold text-zinc-900 leading-tight">Yuna Kim</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10352</p>
+                  </td>
+                  <td class="px-6 py-3.5"><span class="text-base font-bold text-aupp-success">33</span> <span class="text-xs text-aupp-text">/ 40</span></td>
+                  <td class="px-6 py-3.5"><span class="inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning">Edited</span></td>
+                  <td class="px-6 py-3.5 text-right"><svg class="w-4 h-4 text-aupp-text inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-3.5 font-semibold text-aupp-text">4</td>
+                  <td class="px-6 py-3.5">
+                    <p class="font-semibold text-zinc-900 leading-tight">Priya Mehta</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10307</p>
+                  </td>
+                  <td class="px-6 py-3.5"><span class="text-base font-bold text-zinc-700">30</span> <span class="text-xs text-aupp-text">/ 40</span></td>
+                  <td class="px-6 py-3.5"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                  <td class="px-6 py-3.5 text-right"><svg class="w-4 h-4 text-aupp-text inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-3.5 font-semibold text-aupp-text">5</td>
+                  <td class="px-6 py-3.5">
+                    <div class="flex items-center gap-2">
+                      <div>
+                        <p class="font-semibold text-zinc-900 leading-tight">Vibol Chea</p>
+                        <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10265</p>
+                      </div>
+                      <svg class="w-4 h-4 text-aupp-warning" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 2.25a.75.75 0 01.75.75v.54l1.838-.46a9.75 9.75 0 016.725.738l.108.054a8.25 8.25 0 005.58.652l3.109-.732a.75.75 0 01.917.81 47.784 47.784 0 00.005 10.337.75.75 0 01-.574.812l-3.114.733a9.75 9.75 0 01-6.594-.77l-.108-.054a8.25 8.25 0 00-5.69-.625l-2.202.55V21a.75.75 0 01-1.5 0V3A.75.75 0 013 2.25z" clip-rule="evenodd"/></svg>
+                    </div>
+                  </td>
+                  <td class="px-6 py-3.5"><span class="text-base font-bold text-zinc-700">27</span> <span class="text-xs text-aupp-text">/ 40</span></td>
+                  <td class="px-6 py-3.5"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                  <td class="px-6 py-3.5 text-right"><svg class="w-4 h-4 text-aupp-text inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-3.5 font-semibold text-aupp-text">6</td>
+                  <td class="px-6 py-3.5">
+                    <p class="font-semibold text-zinc-900 leading-tight">Sokha Nuon</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10219</p>
+                  </td>
+                  <td class="px-6 py-3.5"><span class="text-base font-bold text-zinc-700">24</span> <span class="text-xs text-aupp-text">/ 40</span></td>
+                  <td class="px-6 py-3.5"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                  <td class="px-6 py-3.5 text-right"><svg class="w-4 h-4 text-aupp-text inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-3.5 font-semibold text-aupp-text">7</td>
+                  <td class="px-6 py-3.5">
+                    <p class="font-semibold text-zinc-900 leading-tight">Liam Torres</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10298</p>
+                  </td>
+                  <td class="px-6 py-3.5"><span class="text-base font-bold text-aupp-danger">19</span> <span class="text-xs text-aupp-text">/ 40</span></td>
+                  <td class="px-6 py-3.5"><span class="inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning">Edited</span></td>
+                  <td class="px-6 py-3.5 text-right"><svg class="w-4 h-4 text-aupp-text inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-3.5 font-semibold text-aupp-text">8</td>
+                  <td class="px-6 py-3.5">
+                    <div class="flex items-center gap-2">
+                      <div>
+                        <p class="font-semibold text-zinc-900 leading-tight">Ratha Keo</p>
+                        <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10229</p>
+                      </div>
+                      <svg class="w-4 h-4 text-aupp-warning" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M3 2.25a.75.75 0 01.75.75v.54l1.838-.46a9.75 9.75 0 016.725.738l.108.054a8.25 8.25 0 005.58.652l3.109-.732a.75.75 0 01.917.81 47.784 47.784 0 00.005 10.337.75.75 0 01-.574.812l-3.114.733a9.75 9.75 0 01-6.594-.77l-.108-.054a8.25 8.25 0 00-5.69-.625l-2.202.55V21a.75.75 0 01-1.5 0V3A.75.75 0 013 2.25z" clip-rule="evenodd"/></svg>
+                    </div>
+                  </td>
+                  <td class="px-6 py-3.5"><span class="text-base font-bold text-aupp-danger">14</span> <span class="text-xs text-aupp-text">/ 40</span></td>
+                  <td class="px-6 py-3.5"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                  <td class="px-6 py-3.5 text-right"><svg class="w-4 h-4 text-aupp-text inline" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg></td>
+                </tr>
+
+              </tbody>
+            </table>
+            <div class="px-6 py-3.5 border-t border-aupp-border bg-aupp-bg text-xs text-aupp-text">
+              Showing 8 of 120 students · ranked by predicted score
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: essay-detail — essay vs. AI score, with override (always editable)
+             ============================================================ -->
+        <!-- ===== PAGE: essay-detail ===== -->
+        <section id="essay-detail" class="page hidden space-y-6"
+                 data-title="Dara Pich" data-subtitle="Essay detail · Eng Comp — Final" data-nav-alias="workspaces">
+
+          <!-- Page top bar: back link + student identity -->
+          <div class="flex items-center gap-4">
+            <a href="#" onclick="showPage('results'); return false"
+               class="inline-flex items-center gap-1.5 text-sm font-medium text-aupp-text hover:text-aupp-blue transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+              Back
+            </a>
+            <span class="w-px h-5 bg-aupp-border"></span>
+            <div class="flex items-center gap-3">
+              <h2 class="text-xl font-bold text-zinc-900">Dara Pich</h2>
+              <span class="font-mono text-sm text-aupp-text">STU-10241</span>
+              <span id="ed-status-pill" class="hidden inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning">Edited</span>
+            </div>
+          </div>
+
+          <!-- Two-column reading layout -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+
+            <!-- Left: the essay -->
+            <div class="space-y-2.5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-aupp-text">Essay</p>
+              <div class="rounded-xl border border-aupp-border bg-aupp-bg max-h-[520px] overflow-y-auto p-6">
+                <p class="text-sm font-semibold text-zinc-900 mb-4 leading-relaxed">Prompt: "Modern technology has made our daily lives easier than ever before." To what extent do you agree or disagree? (350–500 words)</p>
+                <div class="space-y-4 text-sm text-zinc-700 leading-relaxed">
+                  <p>In the past twenty years, technology has changed almost every part of how people live, work and communicate. Some people believe that these changes have made life truly easier, while others argue that they have created new problems that did not exist before. In my opinion, technology has made daily life significantly more convenient, although I accept that this convenience has come with certain costs.</p>
+                  <p>The clearest example of this convenience is communication. A generation ago, contacting a family member who lived abroad meant writing letters that took weeks to arrive or paying for expensive international calls. Today, applications such as video calling allow families to speak face to face every day at almost no cost. In Cambodia, for instance, many students who study in Phnom Penh can still join family gatherings in their home provinces through a simple phone screen. This kind of connection was unimaginable for our parents' generation.</p>
+                  <p>Technology has also transformed how people manage everyday tasks. Banking that once required queuing for hours can now be completed in seconds on a mobile application. Farmers can check weather forecasts and market prices before deciding when to sell their crops, and small business owners can reach customers across the country through social media instead of relying only on a local market. These tools do not simply save time; they give ordinary people access to information and opportunities that were once available only to the wealthy.</p>
+                  <p>However, it would be dishonest to claim that technology has no disadvantages. Many people, especially teenagers, spend too many hours on their phones, which can damage their sleep, their concentration and even their relationships. In addition, older people who cannot use digital services are sometimes left behind as banks and government offices move online. These problems are real, but in my view they are challenges of how we use technology, not reasons to reject it.</p>
+                  <p>In conclusion, I strongly agree that modern technology has made daily life easier. It has reduced the time and money that ordinary tasks require and has connected people in ways that previous generations could never have imagined. The responsibility that remains is to make sure that this convenience is shared by everyone, including those who find new tools difficult to use.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: the AI assessment -->
+            <div class="space-y-2.5">
+              <p class="text-xs font-semibold uppercase tracking-wider text-aupp-text">AI assessment</p>
+
+              <!-- Predicted score card -->
+              <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6 space-y-5">
+                <div>
+                  <p class="text-sm font-medium text-aupp-text">Predicted score</p>
+                  <p class="mt-1.5 flex items-baseline gap-2">
+                    <span id="ed-score-strike" class="hidden text-2xl font-bold text-aupp-text line-through decoration-2">38</span>
+                    <span id="ed-score-current" class="text-5xl font-bold text-aupp-blue leading-none">38</span>
+                    <span class="text-lg font-semibold text-aupp-text">/ 40</span>
+                  </p>
+                </div>
+
+                <p class="text-sm text-aupp-text leading-relaxed">
+                  The essay answers the prompt fully and takes a clear, consistent position that is developed
+                  with relevant local examples. Paragraphing is logical and ideas are linked smoothly, with a
+                  wide and natural vocabulary range. A small number of minor grammatical slips and slightly
+                  repetitive sentence openings are the only features keeping it from a perfect mark.
+                </p>
+
+                <!-- Override toggle -->
+                <div class="pt-1 border-t border-aupp-border/70">
+                  <button onclick="edToggleOverride()"
+                          class="mt-4 inline-flex items-center gap-2 rounded-lg border border-aupp-border bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125"/></svg>
+                    Override
+                  </button>
+
+                  <!-- Override panel (hidden until Override is clicked) -->
+                  <div id="ed-override-panel" class="hidden mt-4 rounded-xl border border-aupp-warning/40 bg-aupp-warning/[0.06] p-5 space-y-4">
+                    <div class="grid grid-cols-[7rem,1fr] gap-4">
+                      <div>
+                        <label for="ed-override-input" class="block text-sm font-medium text-zinc-700 mb-1.5">New mark</label>
+                        <input id="ed-override-input" type="number" min="0" max="40" value="38" oninput="edPreviewOverride()"
+                               class="w-full rounded-lg border border-aupp-border bg-white px-3 py-2 text-sm font-semibold text-zinc-900 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+                      </div>
+                      <div>
+                        <label for="ed-override-reason" class="block text-sm font-medium text-zinc-700 mb-1.5">Reason</label>
+                        <input id="ed-override-reason" type="text" placeholder="e.g. Off-topic third paragraph not caught by the model"
+                               class="w-full rounded-lg border border-aupp-border bg-white px-3 py-2 text-sm placeholder-aupp-text/60 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+                      </div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <p class="text-xs text-aupp-text flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+                        AI score preserved for audit
+                      </p>
+                      <button onclick="edSaveOverride()"
+                              class="inline-flex items-center gap-2 rounded-lg bg-aupp-blue px-4 py-2 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+                        Save
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ALTERNATIVE (per-criterion) right column — swap in later if we move to
+                   a 4-criterion rubric. Replace the single "Predicted score card" above
+                   with these four cards. Each has its own score, note, and Override.
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-5">
+                  <p class="text-sm font-medium text-aupp-text">Task Achievement</p>
+                  <p class="mt-1 text-3xl font-bold text-aupp-blue">10 <span class="text-sm font-semibold text-aupp-text">/ 10</span></p>
+                  <p class="mt-2 text-xs text-aupp-text leading-relaxed">Fully addresses the prompt with a clear position throughout.</p>
+                  <button class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-aupp-border bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">Override</button>
+                </div>
+                <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-5">
+                  <p class="text-sm font-medium text-aupp-text">Coherence &amp; Cohesion</p>
+                  <p class="mt-1 text-3xl font-bold text-aupp-blue">9 <span class="text-sm font-semibold text-aupp-text">/ 10</span></p>
+                  <p class="mt-2 text-xs text-aupp-text leading-relaxed">Logical paragraphing; linking devices used naturally.</p>
+                  <button class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-aupp-border bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">Override</button>
+                </div>
+                <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-5">
+                  <p class="text-sm font-medium text-aupp-text">Lexical Resource</p>
+                  <p class="mt-1 text-3xl font-bold text-aupp-blue">10 <span class="text-sm font-semibold text-aupp-text">/ 10</span></p>
+                  <p class="mt-2 text-xs text-aupp-text leading-relaxed">Wide, precise vocabulary with natural collocation.</p>
+                  <button class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-aupp-border bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">Override</button>
+                </div>
+                <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-5">
+                  <p class="text-sm font-medium text-aupp-text">Grammatical Range &amp; Accuracy</p>
+                  <p class="mt-1 text-3xl font-bold text-aupp-blue">9 <span class="text-sm font-semibold text-aupp-text">/ 10</span></p>
+                  <p class="mt-2 text-xs text-aupp-text leading-relaxed">Complex structures attempted; minor slips only.</p>
+                  <button class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-aupp-border bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">Override</button>
+                </div>
+              </div>
+              -->
+            </div>
+          </div>
+
+          <!-- Sticky footer bar -->
+          <div class="sticky bottom-4 z-10 bg-white rounded-xl border border-aupp-border shadow-lg px-6 py-4 flex items-center justify-between gap-4">
+            <p class="text-sm text-aupp-text">
+              <span id="ed-footer-label" class="font-medium">Predicted total:</span>
+              <span class="font-bold text-zinc-900 text-base ml-1"><span id="ed-footer-total">38</span> / 40</span>
+              <span id="ed-footer-ai" class="hidden ml-2 text-xs">(AI: 38 / 40)</span>
+            </p>
+            <div class="flex items-center gap-3">
+              <button onclick="showPage('results')"
+                      class="inline-flex items-center gap-2 rounded-lg border border-aupp-border bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">
+                Back to list
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: recent — most recent grading sessions across all workspaces
+             ============================================================ -->
+        <!-- ===== PAGE: recent ===== -->
+        <section id="recent" class="page hidden space-y-6"
+                 data-title="Recent Sessions" data-subtitle="Jump back into recent grading work">
+
+          <!-- Heading -->
+          <div>
+            <h2 class="text-xl font-bold text-zinc-900">Recent Sessions</h2>
+            <p class="mt-0.5 text-sm text-aupp-text">The latest grading sessions across all your workspaces</p>
+          </div>
+
+          <!-- Sessions table -->
+          <div class="bg-white rounded-xl border border-aupp-border shadow-sm overflow-hidden">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-aupp-border bg-aupp-bg text-left">
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Session</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Workspace</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Exam Date</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Essays</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Status</th>
+                  <th class="px-6 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Last Updated</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-aupp-border">
+
+                <tr onclick="showPage('grading')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-4 font-semibold text-zinc-900">Eng Comp — Final</td>
+                  <td class="px-6 py-4 text-aupp-text">Fall First Intake 2025</td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">02 Jul 2026</td>
+                  <td class="px-6 py-4 text-zinc-700">96</td>
+                  <td class="px-6 py-4"><span class="inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning">Grading</span></td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">2 hours ago</td>
+                </tr>
+
+                <tr onclick="showPage('results')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-4 font-semibold text-zinc-900">English Proficiency — Morning</td>
+                  <td class="px-6 py-4 text-aupp-text">Fall First Intake 2025</td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">28 Jun 2026</td>
+                  <td class="px-6 py-4 text-zinc-700">92</td>
+                  <td class="px-6 py-4"><span class="inline-flex items-center rounded-full bg-aupp-blue/10 px-2.5 py-0.5 text-xs font-medium text-aupp-blue">Ready</span></td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">Yesterday</td>
+                </tr>
+
+                <tr onclick="showPage('results')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-4 font-semibold text-zinc-900">Critical Thinking Essay</td>
+                  <td class="px-6 py-4 text-aupp-text">Fall First Intake 2025</td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">28 Jun 2026</td>
+                  <td class="px-6 py-4 text-zinc-700">35</td>
+                  <td class="px-6 py-4"><span class="inline-flex items-center rounded-full bg-aupp-blue/10 px-2.5 py-0.5 text-xs font-medium text-aupp-blue">Ready</span></td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">Yesterday</td>
+                </tr>
+
+                <tr onclick="showPage('results')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-4 font-semibold text-zinc-900">Academic Writing — Batch A</td>
+                  <td class="px-6 py-4 text-aupp-text">Fall Second Intake 2025</td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">25 Jun 2026</td>
+                  <td class="px-6 py-4 text-zinc-700">57</td>
+                  <td class="px-6 py-4"><span class="inline-flex items-center rounded-full bg-aupp-success/10 px-2.5 py-0.5 text-xs font-medium text-aupp-success">Sent to Admission</span></td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">3 days ago</td>
+                </tr>
+
+                <tr onclick="showPage('results')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-4 font-semibold text-zinc-900">Placement Writing — Early Batch</td>
+                  <td class="px-6 py-4 text-aupp-text">Fall First Intake 2025</td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">15 Jun 2026</td>
+                  <td class="px-6 py-4 text-zinc-700">56</td>
+                  <td class="px-6 py-4"><span class="inline-flex items-center rounded-full bg-aupp-success/10 px-2.5 py-0.5 text-xs font-medium text-aupp-success">Sent to Admission</span></td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">1 week ago</td>
+                </tr>
+
+                <tr onclick="showPage('results')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-4 font-semibold text-zinc-900">Placement Writing — Main</td>
+                  <td class="px-6 py-4 text-aupp-text">Spring Intake 2025</td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">10 Jun 2026</td>
+                  <td class="px-6 py-4 text-zinc-700">78</td>
+                  <td class="px-6 py-4"><span class="inline-flex items-center rounded-full bg-aupp-success/10 px-2.5 py-0.5 text-xs font-medium text-aupp-success">Sent to Admission</span></td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">2 weeks ago</td>
+                </tr>
+
+                <tr onclick="showPage('results')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-4 font-semibold text-zinc-900">Argumentative Essay — Batch B</td>
+                  <td class="px-6 py-4 text-aupp-text">Spring Intake 2025</td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">02 Jun 2026</td>
+                  <td class="px-6 py-4 text-zinc-700">64</td>
+                  <td class="px-6 py-4"><span class="inline-flex items-center rounded-full bg-aupp-success/10 px-2.5 py-0.5 text-xs font-medium text-aupp-success">Sent to Admission</span></td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">3 weeks ago</td>
+                </tr>
+
+                <tr onclick="showPage('results')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-6 py-4 font-semibold text-zinc-900">Reading Response — Section C</td>
+                  <td class="px-6 py-4 text-aupp-text">Spring Intake 2025</td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">14 Mar 2026</td>
+                  <td class="px-6 py-4 text-zinc-700">72</td>
+                  <td class="px-6 py-4"><span class="inline-flex items-center rounded-full bg-aupp-success/10 px-2.5 py-0.5 text-xs font-medium text-aupp-success">Sent to Admission</span></td>
+                  <td class="px-6 py-4 text-aupp-text whitespace-nowrap">Mar 14, 2026</td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: report — all graded essays, filterable + exportable.
+             Single score /40 only — no per-criterion columns.
+             ============================================================ -->
+        <!-- ===== PAGE: report ===== -->
+        <section id="report" class="page hidden space-y-6"
+                 data-title="Reports" data-subtitle="All graded essays across workspaces">
+
+          <!-- Heading -->
+          <div>
+            <h2 class="text-xl font-bold text-zinc-900">Reports</h2>
+            <p class="mt-0.5 text-sm text-aupp-text">Search, filter and export every graded essay</p>
+          </div>
+
+          <!-- Filter bar -->
+          <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-4 flex items-center gap-3 flex-wrap">
+            <div class="relative">
+              <svg class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-aupp-text" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+              <input type="text" placeholder="Search student…"
+                     class="w-56 rounded-lg border border-aupp-border bg-white pl-9 pr-3 py-2 text-sm placeholder-aupp-text/70 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+            </div>
+            <select class="rounded-lg border border-aupp-border bg-white px-3 py-2 text-sm text-zinc-700 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue">
+              <option>All Workspaces</option>
+              <option>Fall First Intake 2025</option>
+              <option>Fall Second Intake 2025</option>
+              <option>Spring Intake 2025</option>
+            </select>
+            <select class="rounded-lg border border-aupp-border bg-white px-3 py-2 text-sm text-zinc-700 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue">
+              <option>All Sessions</option>
+              <option>Eng Comp — Final</option>
+              <option>Academic Writing — Batch A</option>
+              <option>Placement Writing — Main</option>
+            </select>
+            <select class="rounded-lg border border-aupp-border bg-white px-3 py-2 text-sm text-zinc-700 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue">
+              <option>All Statuses</option>
+              <option>AI</option>
+              <option>Edited</option>
+            </select>
+            <select class="rounded-lg border border-aupp-border bg-white px-3 py-2 text-sm text-zinc-700 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue">
+              <option>All Scores</option>
+              <option>0–20</option>
+              <option>21–30</option>
+              <option>31–40</option>
+            </select>
+            <button class="ml-auto inline-flex items-center gap-2 rounded-lg bg-aupp-blue px-4 py-2 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+              Export to Excel
+            </button>
+          </div>
+
+          <!-- Records table -->
+          <div class="bg-white rounded-xl border border-aupp-border shadow-sm overflow-hidden">
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b border-aupp-border bg-aupp-bg text-left">
+                  <th class="px-5 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">
+                    <span class="inline-flex items-center gap-1 cursor-pointer hover:text-zinc-800">Student
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9"/></svg>
+                    </span>
+                  </th>
+                  <th class="px-5 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">
+                    <span class="inline-flex items-center gap-1 cursor-pointer hover:text-zinc-800">Workspace
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9"/></svg>
+                    </span>
+                  </th>
+                  <th class="px-5 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">
+                    <span class="inline-flex items-center gap-1 cursor-pointer hover:text-zinc-800">Session
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9"/></svg>
+                    </span>
+                  </th>
+                  <th class="px-5 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">
+                    <span class="inline-flex items-center gap-1 cursor-pointer hover:text-zinc-800">Exam Date
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9"/></svg>
+                    </span>
+                  </th>
+                  <th class="px-5 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">
+                    <span class="inline-flex items-center gap-1 cursor-pointer hover:text-zinc-800">Predicted /40
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9"/></svg>
+                    </span>
+                  </th>
+                  <th class="px-5 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">
+                    <span class="inline-flex items-center gap-1 cursor-pointer hover:text-zinc-800">Current /40
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 15L12 18.75 15.75 15m-7.5-6L12 5.25 15.75 9"/></svg>
+                    </span>
+                  </th>
+                  <th class="px-5 py-3 font-semibold text-xs uppercase tracking-wide text-aupp-text">Status</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-aupp-border">
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-5 py-3">
+                    <p class="font-semibold text-zinc-900 leading-tight">Dara Pich</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10241</p>
+                  </td>
+                  <td class="px-5 py-3 text-aupp-text">Fall First Intake 2025</td>
+                  <td class="px-5 py-3 text-zinc-700">Eng Comp — Final</td>
+                  <td class="px-5 py-3 text-aupp-text whitespace-nowrap">02 Jul 2026</td>
+                  <td class="px-5 py-3 font-bold text-aupp-success">38</td>
+                  <td class="px-5 py-3 text-aupp-text">—</td>
+                  <td class="px-5 py-3"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-5 py-3">
+                    <p class="font-semibold text-zinc-900 leading-tight">Sophea Lim</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10234</p>
+                  </td>
+                  <td class="px-5 py-3 text-aupp-text">Fall First Intake 2025</td>
+                  <td class="px-5 py-3 text-zinc-700">Eng Comp — Final</td>
+                  <td class="px-5 py-3 text-aupp-text whitespace-nowrap">02 Jul 2026</td>
+                  <td class="px-5 py-3 font-bold text-aupp-success">35</td>
+                  <td class="px-5 py-3 text-aupp-text">—</td>
+                  <td class="px-5 py-3"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-5 py-3">
+                    <p class="font-semibold text-zinc-900 leading-tight">Yuna Kim</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10352</p>
+                  </td>
+                  <td class="px-5 py-3 text-aupp-text">Fall First Intake 2025</td>
+                  <td class="px-5 py-3 text-zinc-700">Eng Comp — Final</td>
+                  <td class="px-5 py-3 text-aupp-text whitespace-nowrap">02 Jul 2026</td>
+                  <td class="px-5 py-3 font-bold text-aupp-success">33</td>
+                  <td class="px-5 py-3 font-bold text-zinc-700">31</td>
+                  <td class="px-5 py-3"><span class="inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning">Edited</span></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-5 py-3">
+                    <p class="font-semibold text-zinc-900 leading-tight">Priya Mehta</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10307</p>
+                  </td>
+                  <td class="px-5 py-3 text-aupp-text">Fall First Intake 2025</td>
+                  <td class="px-5 py-3 text-zinc-700">Eng Comp — Final</td>
+                  <td class="px-5 py-3 text-aupp-text whitespace-nowrap">02 Jul 2026</td>
+                  <td class="px-5 py-3 font-bold text-zinc-700">30</td>
+                  <td class="px-5 py-3 text-aupp-text">—</td>
+                  <td class="px-5 py-3"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-5 py-3">
+                    <p class="font-semibold text-zinc-900 leading-tight">Vibol Chea</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10265</p>
+                  </td>
+                  <td class="px-5 py-3 text-aupp-text">Fall First Intake 2025</td>
+                  <td class="px-5 py-3 text-zinc-700">Eng Comp — Final</td>
+                  <td class="px-5 py-3 text-aupp-text whitespace-nowrap">02 Jul 2026</td>
+                  <td class="px-5 py-3 font-bold text-zinc-700">27</td>
+                  <td class="px-5 py-3 text-aupp-text">—</td>
+                  <td class="px-5 py-3"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-5 py-3">
+                    <p class="font-semibold text-zinc-900 leading-tight">Liam Torres</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10298</p>
+                  </td>
+                  <td class="px-5 py-3 text-aupp-text">Fall First Intake 2025</td>
+                  <td class="px-5 py-3 text-zinc-700">Eng Comp — Final</td>
+                  <td class="px-5 py-3 text-aupp-text whitespace-nowrap">02 Jul 2026</td>
+                  <td class="px-5 py-3 font-bold text-aupp-danger">19</td>
+                  <td class="px-5 py-3 font-bold text-zinc-700">21</td>
+                  <td class="px-5 py-3"><span class="inline-flex items-center rounded-full bg-aupp-warning/10 px-2.5 py-0.5 text-xs font-medium text-aupp-warning">Edited</span></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-5 py-3">
+                    <p class="font-semibold text-zinc-900 leading-tight">Ratha Keo</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-10229</p>
+                  </td>
+                  <td class="px-5 py-3 text-aupp-text">Fall First Intake 2025</td>
+                  <td class="px-5 py-3 text-zinc-700">Eng Comp — Final</td>
+                  <td class="px-5 py-3 text-aupp-text whitespace-nowrap">02 Jul 2026</td>
+                  <td class="px-5 py-3 font-bold text-aupp-danger">14</td>
+                  <td class="px-5 py-3 text-aupp-text">—</td>
+                  <td class="px-5 py-3"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-5 py-3">
+                    <p class="font-semibold text-zinc-900 leading-tight">Kwame Asante</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-20990</p>
+                  </td>
+                  <td class="px-5 py-3 text-aupp-text">Fall Second Intake 2025</td>
+                  <td class="px-5 py-3 text-zinc-700">Academic Writing — Batch A</td>
+                  <td class="px-5 py-3 text-aupp-text whitespace-nowrap">20 Jun 2026</td>
+                  <td class="px-5 py-3 font-bold text-aupp-success">32</td>
+                  <td class="px-5 py-3 text-aupp-text">—</td>
+                  <td class="px-5 py-3"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-5 py-3">
+                    <p class="font-semibold text-zinc-900 leading-tight">Nadia Volkov</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-21340</p>
+                  </td>
+                  <td class="px-5 py-3 text-aupp-text">Fall Second Intake 2025</td>
+                  <td class="px-5 py-3 text-zinc-700">Academic Writing — Batch A</td>
+                  <td class="px-5 py-3 text-aupp-text whitespace-nowrap">20 Jun 2026</td>
+                  <td class="px-5 py-3 font-bold text-zinc-700">26</td>
+                  <td class="px-5 py-3 text-aupp-text">—</td>
+                  <td class="px-5 py-3"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-5 py-3">
+                    <p class="font-semibold text-zinc-900 leading-tight">Amara Diallo</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-21560</p>
+                  </td>
+                  <td class="px-5 py-3 text-aupp-text">Fall Second Intake 2025</td>
+                  <td class="px-5 py-3 text-zinc-700">Academic Writing — Batch A</td>
+                  <td class="px-5 py-3 text-aupp-text whitespace-nowrap">20 Jun 2026</td>
+                  <td class="px-5 py-3 font-bold text-zinc-700">22</td>
+                  <td class="px-5 py-3 text-aupp-text">—</td>
+                  <td class="px-5 py-3"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-5 py-3">
+                    <p class="font-semibold text-zinc-900 leading-tight">Isabelle Dupont</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-11230</p>
+                  </td>
+                  <td class="px-5 py-3 text-aupp-text">Spring Intake 2025</td>
+                  <td class="px-5 py-3 text-zinc-700">Placement Writing — Main</td>
+                  <td class="px-5 py-3 text-aupp-text whitespace-nowrap">12 Feb 2025</td>
+                  <td class="px-5 py-3 font-bold text-aupp-success">36</td>
+                  <td class="px-5 py-3 text-aupp-text">—</td>
+                  <td class="px-5 py-3"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                </tr>
+
+                <tr onclick="showPage('essay-detail')" class="hover:bg-aupp-bg/60 cursor-pointer">
+                  <td class="px-5 py-3">
+                    <p class="font-semibold text-zinc-900 leading-tight">Ethan Kowalski</p>
+                    <p class="text-xs text-aupp-text font-mono leading-tight mt-0.5">STU-11450</p>
+                  </td>
+                  <td class="px-5 py-3 text-aupp-text">Spring Intake 2025</td>
+                  <td class="px-5 py-3 text-zinc-700">Placement Writing — Main</td>
+                  <td class="px-5 py-3 text-aupp-text whitespace-nowrap">12 Feb 2025</td>
+                  <td class="px-5 py-3 font-bold text-aupp-danger">17</td>
+                  <td class="px-5 py-3 text-aupp-text">—</td>
+                  <td class="px-5 py-3"><span class="inline-flex items-center rounded-full bg-aupp-inactive px-2.5 py-0.5 text-xs font-medium text-aupp-text">AI</span></td>
+                </tr>
+
+              </tbody>
+            </table>
+            <div class="px-5 py-3.5 border-t border-aupp-border bg-aupp-bg flex items-center justify-between text-xs text-aupp-text">
+              <span>Showing 12 of 1,043 records</span>
+              <span class="flex items-center gap-1">
+                <button class="px-2.5 py-1 rounded-md border border-aupp-border bg-white font-medium text-zinc-700 hover:bg-aupp-bg">Previous</button>
+                <button class="px-2.5 py-1 rounded-md border border-aupp-border bg-white font-medium text-zinc-700 hover:bg-aupp-bg">Next</button>
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             PAGE: settings — prototype only, controls don't need to function
+             ============================================================ -->
+        <!-- ===== PAGE: settings ===== -->
+        <section id="settings" class="page hidden space-y-6"
+                 data-title="Settings" data-subtitle="Account and workspace preferences">
+
+          <!-- Heading -->
+          <div>
+            <h2 class="text-xl font-bold text-zinc-900">Settings</h2>
+            <p class="mt-0.5 text-sm text-aupp-text">Manage your profile, notifications and workspace defaults</p>
+          </div>
+
+          <div class="space-y-5 max-w-2xl">
+
+            <!-- Profile -->
+            <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <h3 class="text-base font-semibold text-zinc-900">Profile</h3>
+              <p class="mt-0.5 text-sm text-aupp-text">Your account information</p>
+              <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <label for="settings-name" class="block text-sm font-medium text-zinc-700 mb-1.5">Name</label>
+                  <input id="settings-name" type="text" value="Dr. Robert Hayes"
+                         class="w-full rounded-lg border border-aupp-border bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+                </div>
+                <div>
+                  <label for="settings-email" class="block text-sm font-medium text-zinc-700 mb-1.5">Email</label>
+                  <input id="settings-email" type="email" value="r.hayes@aupp.edu.kh"
+                         class="w-full rounded-lg border border-aupp-border bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+                </div>
+                <div>
+                  <label for="settings-role" class="block text-sm font-medium text-zinc-700 mb-1.5">Role</label>
+                  <input id="settings-role" type="text" value="Professor" disabled
+                         class="w-full rounded-lg border border-aupp-border bg-aupp-bg px-3.5 py-2.5 text-sm text-aupp-text cursor-not-allowed" />
+                </div>
+              </div>
+              <button class="mt-5 inline-flex items-center gap-2 rounded-lg border border-aupp-border bg-white px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-aupp-bg transition-colors">
+                Change password
+              </button>
+            </div>
+
+            <!-- Notifications -->
+            <!-- <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <h3 class="text-base font-semibold text-zinc-900">Notifications</h3>
+              <p class="mt-0.5 text-sm text-aupp-text">Choose when EssayGrader emails you and Admission</p>
+              <div class="mt-5 space-y-4">
+                <div class="flex items-center justify-between gap-4">
+                  <p class="text-sm text-zinc-700">Email me when a session I uploaded is ready for review</p>
+                  <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" checked class="sr-only peer" />
+                    <div class="w-10 h-6 rounded-full bg-aupp-inactive peer-checked:bg-aupp-blue transition-colors"></div>
+                    <span class="absolute left-1 top-1 w-4 h-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4"></span>
+                  </label>
+                </div>
+                <div class="flex items-center justify-between gap-4">
+                  <p class="text-sm text-zinc-700">Email Admission automatically when I click Notify Admission</p>
+                  <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input type="checkbox" class="sr-only peer" />
+                    <div class="w-10 h-6 rounded-full bg-aupp-inactive peer-checked:bg-aupp-blue transition-colors"></div>
+                    <span class="absolute left-1 top-1 w-4 h-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4"></span>
+                  </label>
+                </div>
+              </div>
+            </div> -->
+
+            <!-- Filename convention -->
+            <!-- <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <h3 class="text-base font-semibold text-zinc-900">Filename convention</h3>
+              <p class="mt-0.5 text-sm text-aupp-text">The pattern used to match uploaded PDFs to student IDs during mapping</p>
+              <div class="mt-5">
+                <label for="settings-filename" class="block text-sm font-medium text-zinc-700 mb-1.5">Expected pattern</label>
+                <input id="settings-filename" type="text" value="STU{id}_{name}.pdf"
+                       class="w-full max-w-xs rounded-lg border border-aupp-border bg-white px-3.5 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue" />
+                <p class="mt-2 text-xs text-aupp-text">Files that don't match this pattern will be flagged for manual review on the Map Students step.</p>
+              </div>
+            </div> -->
+
+            <!-- Data retention (Admin only) -->
+            <!-- <div class="bg-white rounded-xl border border-aupp-border shadow-sm p-6">
+              <div class="flex items-center gap-2">
+                <h3 class="text-base font-semibold text-zinc-900">Data retention</h3>
+                <span class="inline-flex items-center rounded-full bg-aupp-inactive px-2 py-0.5 text-[11px] font-medium text-aupp-text">Admin only</span>
+              </div>
+              <p class="mt-0.5 text-sm text-aupp-text">Controls automatic deletion of uploaded essays and grading data</p>
+              <div class="mt-5 max-w-xs">
+                <label for="settings-retention" class="block text-sm font-medium text-zinc-700 mb-1.5">Keep essays for</label>
+                <select id="settings-retention"
+                        class="w-full rounded-lg border border-aupp-border bg-white px-3.5 py-2.5 text-sm text-zinc-700 focus:outline-none focus:ring-2 focus:ring-aupp-blue/40 focus:border-aupp-blue">
+                  <option>1 year</option>
+                  <option>2 years</option>
+                  <option>Indefinitely</option>
+                </select>
+                <p class="mt-2 text-xs text-aupp-text">Essays and scores older than this will be automatically deleted.</p>
+              </div>
+            </div> -->
+
+            <!-- Save -->
+            <div>
+              <button class="inline-flex items-center gap-2 rounded-lg bg-aupp-blue px-5 py-2.5 text-sm font-semibold text-white hover:bg-aupp-blue/90 transition-colors">
+                Save changes
+              </button>
+            </div>
+
+          </div>
+        </section>
+
+        <!-- Add new page sections above this line -->
+      </main>
+
+    </div>
+  </div>
+
+  <!-- ============================================================
+       ROUTER + SHELL JS
+       ============================================================ -->
+  <script>
+    // Pages rendered without the app shell (full-screen)
+    const FULLSCREEN_PAGES = ['login'];
+
+    // Active / inactive class sets for sidebar links
+    const NAV_ACTIVE = ['text-aupp-blue', 'bg-aupp-blue/5', 'border', 'border-aupp-blue/10', 'font-semibold'];
+    const NAV_INACTIVE = ['text-aupp-text', 'font-medium', 'hover:bg-aupp-bg', 'hover:text-zinc-800'];
+
+    // Dashboard charts: built once, then resized on each visit since a canvas
+    // sized while its container is hidden (display:none) reports zero dimensions.
+    let essaysChart, statusChart;
+    function renderDashboardCharts() {
+      if (essaysChart) { essaysChart.resize(); statusChart.resize(); return; }
+
+      essaysChart = new Chart(document.getElementById('chart-essays-per-month'), {
+        type: 'bar',
+        data: {
+          labels: ['Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul'],
+          datasets: [{
+            data: [142, 168, 195, 210, 187, 233],
+            backgroundColor: '#003F88',
+            borderRadius: 4,
+            maxBarThickness: 24,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#E4E4E7' }, ticks: { color: '#71717A' } },
+            x: { grid: { display: false }, ticks: { color: '#71717A' } },
+          },
+        },
+      });
+
+      statusChart = new Chart(document.getElementById('chart-session-status'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Grading', 'Ready', 'Sent to Admission'],
+          datasets: [{
+            data: [1, 2, 9],
+            backgroundColor: ['#FFAC0C', '#003F88', '#4A8139'],
+            borderColor: '#ffffff',
+            borderWidth: 2,
+          }],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#71717A', boxWidth: 12, padding: 16 } },
+          },
+        },
+      });
+    }
+
+    function showPage(id) {
+      const target = document.getElementById(id);
+      if (!target) return;
+
+      // Show/hide the app shell depending on the page type
+      document.getElementById('app-shell').classList.toggle('hidden', FULLSCREEN_PAGES.includes(id));
+
+      // Show only the requested section
+      document.querySelectorAll('section.page').forEach((s) => s.classList.toggle('hidden', s !== target));
+
+      // Charts render at zero size while their canvas is hidden, so (re)draw once visible
+      if (id === 'dashboard') renderDashboardCharts();
+
+      // Top bar title/subtitle from the section's data attributes
+      if (target.dataset.title) document.getElementById('topbar-title').textContent = target.dataset.title;
+      document.getElementById('topbar-subtitle').textContent = target.dataset.subtitle || '';
+
+      // Sidebar active state: a section can claim a nav item via data-nav-alias
+      // (e.g. #workspace keeps Workspaces highlighted)
+      const navId = target.dataset.navAlias || id;
+      document.querySelectorAll('.nav-link').forEach((link) => {
+        const active = link.dataset.nav === navId;
+        link.classList.remove(...NAV_ACTIVE, ...NAV_INACTIVE);
+        link.classList.add(...(active ? NAV_ACTIVE : NAV_INACTIVE));
+      });
+
+      window.scrollTo(0, 0);
+    }
+
+    // Grading-progress animation: ticks 47→116 of 120 (~39%→97%), then loops back,
+    // so the #grading page looks alive during a demo. Runs only while that page is visible.
+    (function () {
+      const START = 47, END = 116, TOTAL = 120;
+      let graded = START;
+      setInterval(() => {
+        const page = document.getElementById('grading');
+        if (!page || page.classList.contains('hidden')) return;
+        graded = graded >= END ? START : graded + 1;
+        const pct = Math.round((graded / TOTAL) * 100);
+        document.getElementById('grading-bar').style.width = pct + '%';
+        document.getElementById('grading-percent').textContent = pct;
+        document.getElementById('grading-count').textContent = graded;
+        const minutes = Math.max(1, Math.round(((TOTAL - graded) * 2.5) / 60));
+        document.getElementById('grading-eta').textContent = '~' + minutes + ' min remaining';
+      }, 1000);
+    })();
+
+    // Essay-detail: override panel. Scores are always editable — there is no lock.
+    // AI score stays fixed at 38 (struck
+    // through while overriding); the big number and footer follow the professor's mark.
+    const ED_AI_SCORE = 38;
+    let edSavedScore = null; // null = no override saved yet
+
+    function edToggleOverride() {
+      const panel = document.getElementById('ed-override-panel');
+      panel.classList.toggle('hidden');
+      if (!panel.classList.contains('hidden')) {
+        document.getElementById('ed-score-strike').classList.remove('hidden');
+        document.getElementById('ed-override-input').focus();
+      } else if (edSavedScore === null) {
+        // closed without saving — restore the AI score
+        document.getElementById('ed-score-strike').classList.add('hidden');
+        document.getElementById('ed-score-current').textContent = ED_AI_SCORE;
+        document.getElementById('ed-override-input').value = ED_AI_SCORE;
+        document.getElementById('ed-footer-total').textContent = ED_AI_SCORE;
+      }
+    }
+
+    function edPreviewOverride() {
+      const val = document.getElementById('ed-override-input').value || ED_AI_SCORE;
+      document.getElementById('ed-score-current').textContent = val;
+      document.getElementById('ed-footer-total').textContent = val;
+    }
+
+    function edSaveOverride() {
+      edSavedScore = document.getElementById('ed-override-input').value || ED_AI_SCORE;
+      document.getElementById('ed-override-panel').classList.add('hidden');
+      document.getElementById('ed-score-current').textContent = edSavedScore;
+      document.getElementById('ed-status-pill').classList.remove('hidden');
+      document.getElementById('ed-footer-label').textContent = 'Current total:';
+      document.getElementById('ed-footer-total').textContent = edSavedScore;
+      document.getElementById('ed-footer-ai').classList.remove('hidden');
+
+      // Editing a score after the session was already sent to Admission doesn't lock
+      // anything — it just surfaces a "re-notify?" nudge back on the results page.
+      if (resultsSent) {
+        document.getElementById('results-updated-nudge').classList.remove('hidden');
+      }
+    }
+
+    // Results page: session-level "Notify Admission" — always active, never locks
+    // anything. Re-clicking after edits just sends a fresh alert.
+    let resultsSent = false;
+    let notifyConfirmTimer = null;
+    function notifyAdmission() {
+      resultsSent = true;
+      const pill = document.getElementById('results-status-pill');
+      pill.textContent = 'Sent to Admission';
+      pill.className = 'inline-flex items-center rounded-full bg-aupp-success/10 px-2.5 py-0.5 text-xs font-medium text-aupp-success';
+      document.getElementById('results-updated-nudge').classList.add('hidden');
+
+      const confirm = document.getElementById('results-notify-confirm');
+      confirm.classList.remove('hidden');
+      clearTimeout(notifyConfirmTimer);
+      notifyConfirmTimer = setTimeout(() => confirm.classList.add('hidden'), 3000);
+    }
+
+    // User dropdown in the top bar
+    const userMenuBtn = document.getElementById('user-menu-btn');
+    const userMenu = document.getElementById('user-menu');
+    userMenuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      userMenu.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => userMenu.classList.add('hidden'));
+
+    // Start on the login screen
+    showPage('login');
+  </script>
+
+</body>
+</html>
